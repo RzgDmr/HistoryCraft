@@ -67,9 +67,10 @@ function imparatorluk(){const l=Object.keys(yer).filter(i=>ozel[i]=='benim'),kod
  const nk=p=>p[0].toFixed(3)+' '+p[1].toFixed(3),M=new Map;for(const i of l)for(const k of yer[i].kenar){const a=nk(k[0]),b=nk(k[1]),x=a<b?a+b:b+a;M.has(x)?M.set(x,null):M.set(x,k)}
  const g=kenarGeo([...M.values()].filter(Boolean));imp=new T.Group;imp.add(new T.Mesh(g.duvar,duvarM),new T.LineSegments(g.cizgi,cizM));grup.add(imp);
  impW=Math.sqrt(l.reduce((t,i)=>t+yer[i].a*Math.cos(D[i].c[1]*RD),0))*RD*1.3}
-// o: {kod:'benim'|'dost'}, ev: kendi ülkemiz (toprakların ortak adı)
-function boya(o,ev){const eski=ozel;ozel=o;evK=ev;if(!hazir)return;imparatorluk();for(const i in yer){const c=yer[i].m.material.color,h=ozel[i]=='benim'?'#25d9c4':RENKLER[yer[i].r];
-  if(ozel[i]=='benim'&&eski[i]!='benim'&&Object.keys(eski).length){const a=new T.Color(RENKLER[yer[i].r]),b=new T.Color(h);yer[i].dol=1;canlan(1500,s=>{c.copy(a).lerp(b,s);if(s==1)yer[i].dol=0})}else if(!yer[i].dol)c.set(h)}secCiz();iste()}
+// o: {kod:'benim'|'dost'|'rakip'}, ev: sıradaki oyuncunun ülkesi, r: iki kişilik oyunda oyuncuların sabit renkleri
+let oyR={benim:'#25d9c4'};
+function boya(o,ev,r){const eski=ozel;ozel=o;evK=ev;oyR=r||{benim:'#25d9c4'};if(!hazir)return;imparatorluk();for(const i in yer){const c=yer[i].m.material.color,h=oyR[ozel[i]]||RENKLER[yer[i].r],once=yer[i].h||RENKLER[yer[i].r];yer[i].h=h;
+  if(ozel[i]=='benim'&&h!=once&&Object.keys(eski).length){const a=new T.Color(once),b=new T.Color(h);yer[i].dol=1;canlan(1500,s=>{c.copy(a).lerp(b,s);if(s==1)yer[i].dol=0})}else if(!yer[i].dol)c.set(h)}secCiz();iste()}
 function secCiz(){for(const i in yer){const s=i==secili&&ozel[i]!='benim',o=yer[i].o;if(s!=!!yer[i].kalk){yer[i].kalk=s;const a=o.scale.x,b=s?1.018:1;canlan(260,q=>o.scale.setScalar(a+(b-a)*q))}yer[i].o.children[2].material=s?secM:cizM}if(imp)imp.children[1].material=ozel[secili]=='benim'?secM:cizM}
 function sec(i){secili=i;if(hazir)secCiz();iste()}
 function git(i,yakin){if(!hazir||!D[i])return;const[x,y]=D[i].c,w=yer[i].w,h=yakin?kis(1+Math.max(.75,w*2.1),1.6,uzakD()):d;const bas=[lon,lat,d],dx=((x-lon+540)%360)-180,la=kis(y-(yakin?0:0),-75,75);don=false;hiz=[0,0];
@@ -129,5 +130,5 @@ function dinle(){const c=yazi;
  c.addEventListener('pointerup',e=>{const n=nerede(e);if(par.size==1&&tas<=6){hiz=[0,0];const h=halk.find(h=>h.e&&Math.abs(h.e[0]-n[0])<h.e[2]&&Math.abs(h.e[1]-n[1])<h.e[3]),i=h?null:vur(...n,e.pointerType=='touch'?24:10);if(i)tik(i);else if(h)tik(null,h);else if(sonLL&&pasif.some(p=>icte(...sonLL,p)))tik(null,'bos');else tik(null)}par.delete(e.pointerId);ara=0});
  c.addEventListener('pointercancel',e=>par.delete(e.pointerId));
  c.addEventListener('wheel',e=>{e.preventDefault();don=false;yakin(Math.exp(-kis(e.deltaY,-120,120)*.003))},{passive:false})}
-return{bak:(x,y)=>{lon=x;lat=y;iste()},parla,gonder,renk:i=>ozel[i]=='benim'?'#25d9c4':yer[i]?RENKLER[yer[i].r]:'#6f86bd',adlar:f=>{adi=f;iste()},kur,yukle,boya,sec,git,yolCiz,yakin,iste,don:v=>{don=v;iste()},uzak:()=>{const a=d,b=uzakD();ucus=null;if(hareketsiz)d=b;else ucus={t:performance.now(),f:s=>{d=a+(b-a)*s}};iste()},ekranda:i=>izdusum(yer[i].v)}
+return{bak:(x,y)=>{lon=x;lat=y;iste()},parla,gonder,renk:i=>oyR[ozel[i]]||(yer[i]?RENKLER[yer[i].r]:'#6f86bd'),adlar:f=>{adi=f;iste()},kur,yukle,boya,sec,git,yolCiz,yakin,iste,don:v=>{don=v;iste()},uzak:()=>{const a=d,b=uzakD();ucus=null;if(hareketsiz)d=b;else ucus={t:performance.now(),f:s=>{d=a+(b-a)*s}};iste()},ekranda:i=>izdusum(yer[i].v)}
 })();

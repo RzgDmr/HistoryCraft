@@ -1,7 +1,7 @@
 {
 const $=id=>document.getElementById(id);
 // --- Kurallar: dengeyi değiştirmek için yalnız burayı düzenleyin
-const HAMLE=3,HEDEFLER={ulke:12,muttefik:8,altin:5000},FETIH=[0,100,200,350],ELCI=20,ACILIS=250;
+const HAMLE=3,BEKLE=8,HEDEFLER={ulke:12,muttefik:8,altin:5000},FETIH=[0,100,200,350],ELCI=20,ACILIS=250;
 const GELIR=g=>10*g,YOL=g=>5*g,TICARET=g=>30*g,MUTTEFIK=g=>8*g;
 const kis=(v,a=-100,b=100)=>Math.max(a,Math.min(b,v));
 
@@ -9,6 +9,12 @@ const kis=(v,a=-100,b=100)=>Math.max(a,Math.min(b,v));
 let S=null,sec=null,ULKE={},K=[],donem='16',menude=true,sesli=true;
 const KAYIT='historycraft-1',al=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},koy=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const yeni=ev=>({surum:3,donem,ev,tohum:Math.random()*1e9|0,tur:1,hamle:HAMLE,altin:ACILIS,sahip:[ev],muttefik:[],yol:{},fark:{},defter:[],olay:[],olayNo:0,q:null,sev:{ulke:1,muttefik:1,altin:1},bitti:false});
+// İki kişilik oyun: S hep sıradaki oyuncuyu gösterir, öteki S.iki.diger içinde bekler. no: 0 ya da 1
+let kisi=1,ilk=null;
+const OYUNCU=['ev','altin','sahip','muttefik','yol','fark','defter','olay','sev','hamle'],OY_RENK=['#25d9c4','#ff5c8a'];
+const rakip=()=>S?.iki?.diger,rakibin=c=>!!rakip()?.sahip.includes(c),oyuncuAd=n=>t('oyuncu',n+1);
+function degistir(){const d=S.iki.diger;S.iki.diger=Object.fromEntries(OYUNCU.map(k=>[k,S[k]]));Object.assign(S,d);S.iki.no^=1;eskiSayac=null}
+const engel=(k,c)=>rakip()?.ev==c?t('rakipEv'):rakibin(c)&&k!='fetih'?t('rakipT'):E[k].engel(c);
 // --- Dil
 let dil=al('historycraft-dil')=='en'?'en':'tr';
 const t=(k,...a)=>{const v=METIN[dil][k];return typeof v=='function'?v(...a):v};
@@ -47,7 +53,7 @@ ittifak:{z:2,simge:svg('<path d="M8 4v37M36 4v37" stroke="#e8d6b0" stroke-width=
  iyi:c=>{S.muttefik.push(c);degis(c,Math.max(0,80-durum(c)));return['ittifakI']},kotu:c=>{degis(c,-10);return['dustu',10]}},
 fetih:{z:3,simge:svg('<path d="m6 4 24 24-3 3L4 8zM38 4 14 28l3 3L40 8z" fill="#d8e4f7"/><path d="m23 34 10-10 2.4 2.4-4 4 8 8-3 3-8-8-3 3zM21 34 11 24l-2.4 2.4 4 4-8 8 3 3 8-8 3 3z" fill="#ff8166"/>'),
  bedel:bedelF,bilgi:c=>t('fetihB',komsuMu(c)),engel:c=>dost(c)?t('seninM'):S.donem=='bugun'&&durum(c)<0?t('oylama'):'',
- iyi:c=>{const yakin=x=>taban(c,x)>=30;K.filter(x=>x!=c&&!benim(x)&&(yakin(x)||ULKE[c].k.includes(x))).forEach(x=>degis(x,yakin(x)?-15:-8));S.sahip.push(c);
+ iyi:c=>{const yakin=x=>taban(c,x)>=30;K.filter(x=>x!=c&&!benim(x)&&(yakin(x)||ULKE[c].k.includes(x))).forEach(x=>degis(x,yakin(x)?-15:-8));S.sahip.push(c);const r=rakip();if(r){r.sahip=r.sahip.filter(x=>x!=c);r.muttefik=r.muttefik.filter(x=>x!=c);delete r.yol[c]}
   const g=S.muttefik.filter(x=>x!=c&&durum(x)<50);S.muttefik=S.muttefik.filter(x=>x!=c&&durum(x)>=50);return['fetihI',c,g]},
  kotu:c=>{degis(c,-30);return['dustu',30]}},
 savunma:{z:2,simge:svg('<path d="M22 3 6 9v12c0 10 8 16 16 20 8-4 16-10 16-20V9z" fill="#d8e4f7"/><path d="M22 7v29c-6-3-12-8-12-15v-9z" fill="#ff8166"/>'),
@@ -70,26 +76,34 @@ const simge=t=>SIMGE[S.donem]?.[t]||E[t].simge;
 // --- Soru seçimi
 const etiket=c=>ULKE[c].u||[c];
 const pencerede=q=>{const[a,b]=DN().pencere;return q.t!=null&&q.t>=a&&q.t<=b};
-// Önce dönem, sonra hedef ülke gelir. Dönemden sonraki yıllar hiç sorulmaz. Yanlış yanıtlanan soru en az 10 soru sonra öncelikli olarak yeniden sorulur.
-function soruSec(c,z){const gor={};S.defter.forEach((d,i)=>gor[d.i]={i,ok:d.ok});const E1=etiket(c),B=new Set(E1.map(m=>HARITA.bugun?.ulke[m]?.b).filter(Boolean)),son=DN().pencere[1];let en=-1e9,sc=0;
- SORULAR.forEach((q,i)=>{if(q.t>son)return;const g=gor[i];let p=pencerede(q)?90:0;p+=q.u.some(u=>E1.includes(u))?70:q.u.some(u=>B.has(HARITA.bugun?.ulke[u]?.b))?24:0;
-  p-=14*Math.abs(q.z-z);p+=karma(i+'s'+S.defter.length)*14;if(g)p-=g.ok||S.defter.length-g.i<10?1000-S.defter.length+g.i:-80;if(p>en){en=p;sc=i}});return sc}
+// Önce dönem, sonra hedef ülke gelir. Dönemden sonraki yıllar hiç sorulmaz.
+// Sorulan soru, o döneme uygun bütün sorular bitmeden yeniden gelmez (oyunlar arasında da). Bitince en eski sorulanlara dönülür.
+const SORULDU='historycraft-soruldu';let soruldu=al(SORULDU);if(!Array.isArray(soruldu))soruldu=[];
+const isaretle=i=>{soruldu=soruldu.filter(x=>x!=i);soruldu.push(i)};
+function soruSec(c,z){const son=DN().pencere[1],uygun=i=>!(SORULAR[i]?.t>son),gor=new Set(soruldu);let l=SORULAR.map((q,i)=>i).filter(i=>uygun(i)&&!gor.has(i));if(!l.length)l=soruldu.filter(i=>SORULAR[i]&&uygun(i)).slice(0,20);
+ const E1=etiket(c),B=new Set(E1.map(m=>HARITA.bugun?.ulke[m]?.b).filter(Boolean));let en=-1e9,sc=l[0];
+ l.forEach(i=>{const q=SORULAR[i];let p=pencerede(q)?90:0;p+=q.u.some(u=>E1.includes(u))?70:q.u.some(u=>B.has(HARITA.bugun?.ulke[u]?.b))?24:0;
+  p-=14*Math.abs(q.z-z);p+=karma(i+'s'+soruldu.length)*14;if(p>en){en=p;sc=i}});isaretle(sc);koy(SORULDU,soruldu);return sc}
 const karistir=()=>{const a=[0,1,2,3];for(let k=3;k;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
 function sor(tip,c,h){S.q={tip,c,h,i:soruSec(c,E[tip].z),sira:karistir(),cevap:null,metin:''};ciz()}
-function eylem(tip,c){const e=E[tip],b=e.bedel(c);if(S.q||S.bitti||S.hamle<1||S.altin<b||e.engel(c)||benim(c))return;S.altin-=b;S.hamle--;sor(tip,c)}
-function cevapla(k){const q=S.q;if(!q||q.cevap!=null)return;q.cevap=k;const ok=k==0;S.defter.push({i:q.i,ok});ses(ok);
+function eylem(tip,c){const e=E[tip],b=e.bedel(c);if(S.q||S.bitti||S.hamle<1||S.altin<b||engel(tip,c)||benim(c))return;S.altin-=b;S.hamle--;sor(tip,c)}
+function cevapla(k){const q=S.q;if(!q||q.cevap!=null)return;q.cevap=k;const ok=k==0;if(!ok)q.son=Date.now()+BEKLE*1000;S.defter.push({i:q.i,ok});ses(ok);
  q.metin={b:[ok,q.tip],m:E[q.tip][ok?'iyi':'kotu'](q.c,q.h)};if(ok&&q.tip=='fetih')sec=S.ev;olay({...q.metin,...(q.tip=='savunma'||q.tip=='donem'?{}:{c:q.c})});ciz()}
-function devam(){const{tip:x,c,h,cevap}=S.q,ok=cevap==0,son=()=>Kure.parla(x=='savunma'?h:c,ok?x=='fetih'?'fetih':'iyi':'kotu');S.q=null;if(x=='savunma'||x=='donem'){sonrakiTur();if(x=='savunma'&&S)son()}else{zafer();ciz();ok&&x!='fetih'?Kure.gonder(S.ev,c,son):son()}}
+const kalan=q=>Math.max(0,Math.min(BEKLE,Math.ceil(((q?.son||0)-Date.now())/1000)));
+function devam(){if(!S?.q||kalan(S.q))return;const{tip:x,c,h,cevap}=S.q,ok=cevap==0,son=()=>Kure.parla(x=='savunma'?h:c,ok?x=='fetih'?'fetih':'iyi':'kotu');S.q=null;if(x=='savunma'||x=='donem'){sonrakiTur();if(x=='savunma'&&S)son()}else{const son1=zafer();ciz();if(!son1)ok&&x!='fetih'?Kure.gonder(S.ev,c,son):son()}}
 function turBitir(){if(S.q||S.bitti)return;const g=gelir();S.altin+=g;olay({m:['gelir',g,PARA]});
- if(S.tur%3==0&&S.olayNo<DN().olaylar.length){S.olayNo++;return sor('donem',S.ev)}
- const T=K.filter(c=>!benim(c)&&durum(c)<=-50).map(c=>[c,ULKE[c].k.filter(benim)]).filter(x=>x[1].length);
+ if(S.tur%3==0&&S.tur/3<=DN().olaylar.length){S.olayNo=S.tur/3;return sor('donem',S.ev)}
+ const T=K.filter(c=>!benim(c)&&!rakibin(c)&&durum(c)<=-50).map(c=>[c,ULKE[c].k.filter(benim)]).filter(x=>x[1].length);
  if(T.length&&Math.random()<.3+Math.min(.3,T.length*.05)){const[c,h]=T[Math.random()*T.length|0];return sor('savunma',c,h.find(x=>x!=S.ev)||h[0])}
  sonrakiTur()}
-function sonrakiTur(){S.tur++;S.hamle=HAMLE;zafer();ciz();afis(t('turNo',S.tur),t('hamleKaldi',S.hamle))}
+function sonrakiTur(){if(S.iki){if(zafer())return ciz();degistir();if(!S.iki.no)S.tur++;S.hamle=HAMLE;sec=null;ciz();Kure.git(S.ev,true);return siraSende()}
+ S.tur++;S.hamle=HAMLE;zafer();ciz();afis(t('turNo',S.tur),t('hamleKaldi',S.hamle))}
+const siraSende=()=>pencere(t('sira',S.iki.no),`<div class="devret" style="--u:${OY_RENK[S.iki.no]}">${arma(S.ev)}<p><b>${ad(S.ev)}</b><br>${t('turNo',S.tur)}, ${t('hamleKaldi',S.hamle)}</p></div><p>${t('devret',S.iki.no)}</p><button class="ana buyuk" data-kapat autofocus>${t('hazirim')}</button>`);
 function bitir(){S.bitti=true;ciz();sonEkran()}
 const hedefAd=k=>k=='ulke'?S.donem=='bugun'?t('birlikci'):t('fatih'):k=='muttefik'?t('elciU'):t('tuccar');
 const hedefYazi=k=>`${HEDEF()[k]} ${k=='ulke'?t('hU'):k=='muttefik'?t('hM'):t('hA',DN().para)}`;
 function zafer(){S.sev??={ulke:1,muttefik:1,altin:1};if(S.sahip.length>=K.length)return setTimeout(bitir);const h=HEDEF(),v={ulke:S.sahip.length,muttefik:S.muttefik.length,altin:S.altin},k=Object.keys(v).find(x=>v[x]>=h[x]);if(!k)return;
+ if(S.iki){S.kazanan=S.iki.no;S.bitti=true;setTimeout(sonEkran,sakin?0:600);return true}
  S.sev[k]++;setTimeout(()=>pencere(t('basari')[k=='ulke'&&S.donem=='bugun'?'birlik':k],`${konfeti()}<p>${t('basariM',S.ev,S.tur)}</p><p><b>${t('yeniHedef',hedefYazi(k))}</b></p><div class="sat"><button class="ana" data-kapat>${t('oynaDevam')}</button></div>`))}
 
 // --- Ses
@@ -120,13 +134,13 @@ const eskiCubuk={};let eskiPanel='';
 function panel(){if(menude)return;panelYaz();const p=$('panel'),a=[S?.ev,sec,dil].join();if(a!=eskiPanel){eskiPanel=a;p.scrollTop=0;p.classList.remove('gir');p.offsetWidth;p.classList.add('gir')}
  p.querySelectorAll('.cubuk i').forEach((e,i)=>{const k=a+i,y=e.style.width,o=eskiCubuk[k];if(o&&o!=y){e.style.width=o;e.offsetWidth;e.style.width=y}eskiCubuk[k]=y})}
 function panelYaz(){const p=$('panel');const m=c=>tanit(c)?`<p>${tanit(c)}</p>`:'';
- if(!S){const h=HEDEF();p.innerHTML=sec?`${bas(sec,`${DN().ad}. ${kunye(sec)}`)}${m(sec)}<button class="ana buyuk" data-basla="${sec}">${t('basla',sec)}</button><button data-menu>${t('donemeDon')}</button>`
-  :`<div><h2>${t('ulkeniSec')}</h2><p class="alt">${DN().ad}, ${DN().yil}</p></div><p>${t('cevir')}</p><button class="ana" data-bul>${t('adiyla')}</button><button data-menu>${t('donemeDon')}</button><p class="alt">${t('hedefUc',h.ulke,h.muttefik,h.altin,DN().para)}</p>`;return}
+ if(!S){const h=HEDEF();p.innerHTML=sec?`${bas(sec,`${DN().ad}. ${kunye(sec)}`)}${m(sec)}${sec==ilk?`<p><b>${t('secildi')}</b></p>`:`<button class="ana buyuk" data-basla="${sec}">${kisi==2?oyuncuAd(ilk?1:0)+': ':''}${t('basla',sec)}</button>`}<button data-menu>${t('donemeDon')}</button>`
+  :`<div><h2>${kisi==2?oyuncuAd(ilk?1:0)+': ':''}${t('ulkeniSec')}</h2><p class="alt">${DN().ad}, ${DN().yil}</p></div>${ilk?`<p><b>${oyuncuAd(0)}:</b> ${ad(ilk)}</p>`:''}<p>${t('cevir')}</p><button class="ana" data-bul>${t('adiyla')}</button><button data-menu>${t('donemeDon')}</button><p class="alt">${t('hedefUc',h.ulke,h.muttefik,h.altin,DN().para)}</p>`;return}
  let h='';const kendi=!sec||benim(sec);
  if(!kendi){const v=durum(sec);
-  h+=`${bas(sec,kunye(sec)+(dost(sec)?', '+t('muttefikin'):''))}${m(sec)}
+  h+=`${bas(sec,kunye(sec)+(dost(sec)?', '+t('muttefikin'):'')+(rakibin(sec)?', '+t('rakipYer',1-S.iki.no):''))}${m(sec)}
   <div class="durum"><b>${t('durum')}</b>${cubuk(v)}<b>${v>0?'+':''}${v}</b><span></span><span>${dost(sec)?t('muttefikin').replace(/^./,x=>x.toLocaleUpperCase(dil)):unvan(v)}</span></div><div>`+
-  Object.keys(DN().e).map(k=>{const e=E[k],b=e.bedel(sec),n=S.bitti?t('bitti'):S.hamle<1?t('hamleYok'):e.engel(sec)||(S.altin<b?t('gerek',b,DN().para):'');return`<button class="eylem" data-e="${k}" ${n?'disabled':''}>${simge(k)}<strong>${DN().e[k]}</strong><em>${b?b+' '+DN().para:''}</em><small>${n||e.bilgi(sec)}</small></button>`}).join('')+'</div>'}
+  Object.keys(DN().e).map(k=>{const e=E[k],b=e.bedel(sec),n=S.bitti?t('bitti'):S.hamle<1?t('hamleYok'):engel(k,sec)||(S.altin<b?t('gerek',b,DN().para):'');return`<button class="eylem" data-e="${k}" ${n?'disabled':''}>${simge(k)}<strong>${DN().e[k]}</strong><em>${b?b+' '+DN().para:''}</em><small>${n||e.bilgi(sec)}</small></button>`}).join('')+'</div>'}
  else{const c=sec||S.ev,top=S.sahip.filter(x=>x!=S.ev);h+=`${bas(S.ev,`${t('seninUlken')}. ${t('gelirin',gelir(),DN().para)}`)}${c==S.ev?m(c):`<p><b>${t('eskiden',c)}</b> ${tanit(c)||''}</p>`}<p>${S.bitti?t('bitti')+'.':`<b>${t('baskaSec')}</b>`}</p>`;
   if(top.length)h+=`<div><h3>${t('topraklar')}: ${top.length}</h3><div class="toprak">${top.map(x=>`<button data-git="${x}">${ad(x)}</button>`).join('')}</div></div>`}
  const c=sec||S.ev,og=[...new Set(S.defter.map(d=>d.i))].filter(i=>SORULAR[i].u.some(u=>etiket(c).includes(u))).slice(-3);
@@ -134,10 +148,11 @@ function panelYaz(){const p=$('panel');const m=c=>tanit(c)?`<p>${tanit(c)}</p>`:
  if(kendi){h+=`<div><h3>${t('hedefler')}</h3>${hedefler()}</div>`;if(S.olay.length)h+=`<div><h3>${t('olaylar')}</h3><ul class="liste">${S.olay.slice(0,5).map(o=>`<li>${olayYaz(o)}</li>`).join('')}</ul></div>`}
  h+=`<div id="turbitir">${S.bitti?`<button data-son>${t('sonuclar')}</button><button class="ana" data-menu>${t('yeniOyun')}</button>`:`<span class="can" aria-label="${t('hamleKaldi',S.hamle)}"><span>${t('hamle')}</span>${[1,2,3].map(i=>`<i class="${i<=S.hamle?'d':''}"></i>`).join('')}</span><button class="${S.hamle?'':'ana'}" data-tur>${t('turuBitir')}</button>`}</div>`;
  p.innerHTML=h}
-function dunya(){if(S&&!menude){Kure.boya({...Object.fromEntries(S.muttefik.map(c=>[c,'dost'])),...Object.fromEntries(S.sahip.map(c=>[c,'benim']))},S.ev);Kure.yolCiz(S.ev,[...new Set([...Object.keys(S.yol),...S.muttefik])].filter(c=>!benim(c)).map(c=>[c,dost(c)?'dost':'yol']))}else{Kure.boya({});Kure.yolCiz(null,[])}Kure.sec(menude?null:sec)}
+function dunya(){if(S&&!menude){Kure.boya({...Object.fromEntries((rakip()?.sahip||[]).map(c=>[c,'rakip'])),...Object.fromEntries(S.muttefik.map(c=>[c,'dost'])),...Object.fromEntries(S.sahip.map(c=>[c,'benim']))},S.ev,S.iki&&{benim:OY_RENK[S.iki.no],rakip:OY_RENK[1-S.iki.no]});Kure.yolCiz(S.ev,[...new Set([...Object.keys(S.yol),...S.muttefik])].filter(c=>!benim(c)).map(c=>[c,dost(c)?'dost':'yol']))}else{Kure.boya(ilk&&!menude?{[ilk]:'benim'}:{},ilk);Kure.yolCiz(null,[])}Kure.sec(menude?null:sec)}
 const SAYAC={tur:'<path d="M6 3h12M6 21h12M7 3c0 6 4 6 4 9s-4 3-4 9M17 3c0 6-4 6-4 9s4 3 4 9"/>',altin:'<ellipse cx="12" cy="6.500" rx="7" ry="3"/><path d="M5 6.500v5.500c0 4 14 4 14 0V6.500M5 12v5.500c0 4 14 4 14 0V12"/>',ulke:'<path d="M4 21V9l3 2V8l3 2V6h4v4l3-2v3l3-2v12zM10 21v-5h4v5"/>',muttefik:'<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>'};
 let eskiSayac=null;
-function sayac(){for(const i of['defterAc'])$(i).hidden=!S;if(!S||menude){$('sayac').innerHTML='';eskiSayac=null;return}
+function sayac(){const kim=$('kim'),iki=!menude&&S?.iki;document.body.classList.toggle('iki',!!iki);kim.hidden=!iki;if(iki){kim.style.setProperty('--u',OY_RENK[S.iki.no]);kim.innerHTML=`<b>${oyuncuAd(S.iki.no)}</b><span>${window.ad(S.ev)}</span>`}
+ for(const i of['defterAc'])$(i).hidden=!S;if(!S||menude){$('sayac').innerHTML='';eskiSayac=null;return}
  const v={tur:S.tur,altin:S.altin,ulke:S.sahip.length,muttefik:S.muttefik.length},ad={tur:t('tur'),altin:DN().para[0].toLocaleUpperCase(dil)+DN().para.slice(1),ulke:t('ulke'),muttefik:t('muttefik')};
  if(!eskiSayac||!$('sayac').children.length)$('sayac').innerHTML=Object.keys(v).map(k=>`<div data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${SAYAC[k]}</svg><dt></dt><dd>${v[k]}</dd></div>`).join('');
  for(const e of $('sayac').children){const k=e.dataset.k,a=eskiSayac?.[k]??v[k],b=v[k],dd=e.querySelector('dd');e.querySelector('dt').textContent=ad[k];if(a==b){dd.textContent=b;continue}
@@ -147,6 +162,7 @@ function sayac(){for(const i of['defterAc'])$(i).hidden=!S;if(!S||menude){$('say
 const sakin=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function afis(b,a){const e=$('afis');e.innerHTML=`<b>${b}</b><span>${a}</span>`;e.classList.remove('gec');e.offsetWidth;e.classList.add('gec')}
 const konfeti=()=>`<div class="konfeti" aria-hidden="true">${[...Array(34)].map((_,i)=>`<i style="--x:${Math.random()*100|0}%;--d:${(Math.random()*.7).toFixed(2)}s;--r:${Math.random()*900-450|0}deg;--c:${['#25d9c4','#ff8166','#ffd98a','#eef3fc'][i%4]}"></i>`).join('')}</div>`;
+let sayim;
 const okuBtn=()=>`<button data-oku>${t('sesli')}</button>`;
 function soruCiz(){const d=$('soru'),q=!menude&&S?.q;sus();
  if(!q){if(d.open)d.close();return}
@@ -154,17 +170,18 @@ function soruCiz(){const d=$('soru'),q=!menude&&S?.q;sus();
  const s=soruB(q.i),bit=q.cevap!=null,o=DN().olaylar[S.olayNo-1],[b,a]=q.tip=='savunma'?[ad(q.c),`${q.h==S.ev?`${ad(q.c)} ${DN().tehdit}`:t('icinH',q.c,q.h)}. ${t('savustur')}`]:q.tip=='donem'?[`${o[0]}: ${o[1]}`,o[2]]:[ad(q.c),t('icin',DN().e[q.tip])];
  d.innerHTML=`<div class="ust">${simge(q.tip)}<div><h2>${b}</h2><p>${a}</p></div><span class="zor z${SORULAR[q.i].z}">${t('zor')[SORULAR[q.i].z-1]}</span></div>
  <div class="ic"><p class="soru">${s.s}</p><div class="sik ${bit?'':'yeni'}">${q.sira.map((k,n)=>`<button data-c="${k}" style="--n:${n}" ${bit?'disabled':''} class="${bit?k==0?'dogru':k==q.cevap?'yanlis':'':''}"><kbd>${'ABCD'[n]}</kbd>${s.y[k]}</button>`).join('')}</div>
- ${bit?`<div class="sonuc" role="status"><h3 class="${q.cevap==0?'ok':'yok'}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="${q.cevap==0?'m9 17 5 5 10-11':'m10.500 10.500 11 11m0-11-11 11'}"/></svg><span>${q.cevap==0?t('dogru'):t('yanlis')} ${ileti(q.metin)}</span></h3>${q.cevap==0?`<p>${s.a}</p><details><summary>${t('dahaCok')}</summary><p>${ANLATIM[q.i][dil]}</p></details>`:`<p class="dogrusu">${t('dogrusu')} <b>${s.y[0]}</b></p><div class="ders"><h3>${t('konu')}</h3><p>${ANLATIM[q.i][dil]}</p><p>${s.a}</p></div><p class="alt">${t('yeniden')}</p>`}<div class="sat"><button data-ders>${t('anlatOku')}</button>${kaynak(q.i)}</div><button class="ana" id="devam">${t('devam')}</button></div>`:`<div class="sat">${okuBtn()}</div>`}</div>`;
- if(!d.open)d.showModal();if(bit){$('devam').focus({preventScroll:true});q.cevap==0?$('devam').scrollIntoView({block:'nearest'}):d.querySelector('.sonuc').scrollIntoView({block:'start'})}else d.scrollTop=0}
-const kaynak=i=>{const s=soruB(i),u=HARITA.bugun?.ulke[SORULAR[i].u[0]],q=/^[\d\s.-]+$|^MÖ|BC$/.test(s.y[0])?s.s.slice(0,70):s.y[0]+' '+(u?dil=='en'?u.en:u.ad:t('tarih'));return`<a href="${t('vikiU')+encodeURIComponent(q.replace(/[()"?]/g,''))}" target="_blank" rel="noopener">${t('viki')}</a>`};
+ ${bit?`<div class="sonuc" role="status"><h3 class="${q.cevap==0?'ok':'yok'}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="${q.cevap==0?'m9 17 5 5 10-11':'m10.500 10.500 11 11m0-11-11 11'}"/></svg><span>${q.cevap==0?t('dogru'):t('yanlis')} ${ileti(q.metin)}</span></h3>${q.cevap==0?`<p>${s.a}</p><details><summary>${t('dahaCok')}</summary><p>${ANLATIM[q.i][dil]}</p></details>`:`<p class="dogrusu">${t('dogrusu')} <b>${s.y[0]}</b></p><div class="ders"><h3>${t('konu')}</h3><p>${ANLATIM[q.i][dil]}</p><p>${s.a}</p></div>`}<div class="sat"><button data-ders>${t('anlatOku')}</button>${kaynak(q.i)}</div><button class="ana" id="devam" ${kalan(q)?`disabled style="--s:${BEKLE}s"`:''}>${kalan(q)?t('bekle',kalan(q)):t('devam')}</button></div>`:`<div class="sat">${okuBtn()}</div>`}</div>`;
+ if(!d.open)d.showModal();clearInterval(sayim);if(bit){if(kalan(q))sayim=setInterval(()=>{const b=$('devam'),n=kalan(q);if(!b||S?.q!=q)return clearInterval(sayim);if(n)return b.textContent=t('bekle',n);clearInterval(sayim);b.disabled=false;b.textContent=t('devam');if(document.activeElement==document.body||document.activeElement==d)b.focus({preventScroll:true})},250);
+ $('devam').focus({preventScroll:true});q.cevap==0?$('devam').scrollIntoView({block:'nearest'}):d.querySelector('.sonuc').scrollIntoView({block:'start'})}else d.scrollTop=0}
+const kaynak=i=>{const s=soruB(i),u=HARITA.bugun?.ulke[SORULAR[i].u[0]],q=/^[\d\s.-]+$|^MÖ|BC$/.test(s.y[0])?s.s.slice(0,70):s.y[0]+' '+(u?dil=='en'?u.en:u.ad:t('tarih'));return`<a href="${'https://www.google.com/search?q='+encodeURIComponent(q.replace(/[()"?]/g,''))}" target="_blank" rel="noopener">${t('google')}</a>`};
 function ciz(){if(S&&!menude){koy(KAYIT,S)}sayac();dunya();panel();soruCiz()}
 // --- Dönem yükleme
 function yukle(d){return new Promise((ok,red)=>{if(window.HARITA?.[d])return ok();const s=document.createElement('script');s.src=`harita-${d}.js`;s.onload=ok;s.onerror=red;document.body.append(s)})}
 const sirala=()=>K=Object.keys(ULKE).sort((a,b)=>ad(a).localeCompare(ad(b),dil));
 let sira=0;async function donemSec(d){const n=++sira;donem=d;document.querySelectorAll('#donemler button').forEach(b=>{b.setAttribute('aria-checked',b.dataset.d==d);b.tabIndex=b.dataset.d==d?0:-1});try{await yukle(d);await yukle('bugun')}catch{return pencere(t('haritaYok'),`<p>${t('tekrarDene')}</p>${kapat()}`)}
  if(n!=sira)return;ULKE=HARITA[d].ulke;sirala();bilgi();HARITA[d].halk??=HALK.filter(h=>h[0].split(' ').includes(d)).map(([,x,y,a,b,m,n])=>({x,y,ad:()=>dil=='en'?b:a,m:()=>dil=='en'?n:m}));Kure.yukle(HARITA[d]);dunya()}
-function menu(ac){menude=ac;document.body.classList.toggle('menude',ac);$('surdur').hidden=!al(KAYIT);Kure.don(ac);if(ac){S=null;sec=null;donemSec(donem)}else ciz();setTimeout(Kure.uzak,60)}
-async function surdur(){const k=al(KAYIT);if(!k)return;await donemSec(k.donem);S=k;sec=S.q?.c||null;delete S.sinav;delete S.test;menu(false);setTimeout(()=>Kure.git(sec||S.ev,true),120);if(S.bitti)sonEkran()}
+function menu(ac){menude=ac;document.body.classList.toggle('menude',ac);$('surdur').hidden=!al(KAYIT);Kure.don(ac);ilk=null;if(ac){S=null;sec=null;donemSec(donem)}else ciz();setTimeout(Kure.uzak,60)}
+async function surdur(){const k=al(KAYIT);if(!k)return;await donemSec(k.donem);S=k;[...S.defter,...(rakip()?.defter||[])].forEach(x=>soruldu.includes(x.i)||soruldu.push(x.i));sec=S.q?.c||null;delete S.sinav;delete S.test;menu(false);setTimeout(()=>Kure.git(sec||S.ev,true),120);if(S.bitti)sonEkran()}
 
 // --- Pencereler
 function pencere(b,ic){const d=$('pencere');d.innerHTML=`<div class="ust"><h2>${b}</h2></div><div class="ic">${ic}</div>`;if(!d.open)d.showModal();d.scrollTop=0}
@@ -172,35 +189,45 @@ const kapat=()=>`<button data-kapat>${t('kapat')}</button>`,yuzde=(d,n)=>n?Math.
 const dogruluk=()=>{const n=S.defter.length,d=S.defter.filter(x=>x.ok).length;return t('dogruluk',n,d,yuzde(d,n))};
 function defter(){const son={};S?.defter.forEach(x=>son[x.i]=x.ok);const l=Object.entries(son).sort((a,b)=>a[1]-b[1]);
  pencere(t('defterBas'),(l.length?`<p>${dogruluk()}. ${t('defterUst')}</p>`+l.map(([i,ok])=>`<div class="kayit ${ok?'':'x'}"><b>${soruB(i).s}</b><span class="y">${soruB(i).y[0]}</span>${ok?'':`<span class="yn">${t('yanlisin')}</span>`}${ok?'':`<p>${ANLATIM[i][dil]}</p>`}<p>${soruB(i).a} ${kaynak(i)}</p></div>`).join(''):`<p>${t('defterBos')}</p>`)+kapat())}
-function yardim(){pencere(t('nasil'),`<ul>${t('yardimL',HAMLE,Object.values(DN().e).map(kucuk).join(', '),DN().ad,HEDEF(),DN().para).map(x=>`<li>${x}</li>`).join('')}</ul><p class="alt">${t('yardimN')}</p><div class="sat">${kapat()}</div>`)}
+function yardim(){pencere(t('nasil'),`<ul>${t('yardimL',HAMLE,Object.values(DN().e).map(kucuk).join(', '),DN().ad,HEDEF(),DN().para,kisi==2||!!S?.iki).map(x=>`<li>${x}</li>`).join('')}</ul><p class="alt">${t('yardimN')}</p><div class="sat">${kapat()}</div>`)}
 // Geri alınamayan her adımdan önce sorulur
 const eminMi=(m,evet,veri)=>pencere(t('emin'),`<p>${m}</p><div class="sat"><button class="ana" data-kapat>${t('vazgec')}</button><button ${veri}>${evet}</button></div>`);
 const turSor=()=>S.hamle&&!S.bitti?eminMi(t('eminTur',S.hamle),t('evetTur'),'data-evet="tur"'):turBitir();
 function oyunMenu(){if(!S||S.bitti)return menu(true);pencere(t('oyunMenu'),`<p>${t('anaNot')}</p><button class="ana" data-kapat>${t('oyunaDon')}</button><button data-menu>${t('anaMenu')}</button><button data-bitir>${t('oyunuBitir')}</button>`)}
-function basla2(c){S=yeni(c);sec=null;ciz();Kure.git(S.ev,true);yardim()}
+function basla2(c){if(kisi==2&&!ilk){ilk=c;sec=null;bilgi();dunya();return panel()}
+ S=yeni(ilk||c);if(ilk)S.iki={no:0,diger:Object.fromEntries(Object.entries(yeni(c)).filter(([k])=>OYUNCU.includes(k)))};ilk=null;sec=null;ciz();Kure.git(S.ev,true);yardim()}
 function bul(){pencere(t('bul'),`<input id="ara" placeholder="${t('ulkeAdi')}" aria-label="${t('ulkeAdi')}" autocomplete="off"><div id="bulunan"></div>${kapat()}`);bulCiz('');$('ara').focus()}
 const bulCiz=v=>{const l=K.filter(c=>kucuk(ad(c)).includes(kucuk(v.trim())));$('bulunan').innerHTML=l.map(c=>`<button data-git="${c}">${ad(c)}</button>`).join('')||`<p>${t('bulunamadi')}</p>`};
 const secUlke=(c,uc)=>{bilgi();sec=c;Kure.sec(c);if(uc)Kure.git(c,true);panel();$('panel').scrollTop=0};
 
 // --- Sonuç ve araştırma
 const oran=(a,d,n)=>`<span>${a}</span><div class="cubuk"><i style="width:${yuzde(d,n)}%"></i></div><b>${n?`${d}/${n}`:'-'}</b>`;
-function sonEkran(){const son={},ilk={};S.defter.forEach(d=>{ilk[d.i]??=d.ok;son[d.i]=d.ok});const hata=Object.keys(ilk).filter(i=>!ilk[i]),z=n=>S.defter.filter(d=>SORULAR[d.i].z==n),v=S.sev||{},ul=Object.keys(HEDEFLER).filter(k=>v[k]>1).map(hedefAd);
+function sonEkran(){if(!S)return;if(S.iki)return ikiSon();const hata=[...new Set(S.defter.filter(d=>!d.ok).map(d=>d.i))],z=n=>S.defter.filter(d=>SORULAR[d.i].z==n),v=S.sev||{},ul=Object.keys(HEDEFLER).filter(k=>v[k]>1).map(hedefAd);
  pencere(t('sonBas',S.ev),`<p>${t('sonOzet',S.tur,S.sahip.length,S.muttefik.length,S.altin,DN().para)} ${S.sahip.length>=K.length?t('dunyaSenin'):''}${ul.length?' <b>'+t('ulasilan',ul.join(', '))+'</b>':''}</p>
- <h3>${t('yanitlarin')}</h3><div class="oran">${t('zor').map((a,i)=>oran(a,z(i+1).filter(d=>d.ok).length,z(i+1).length)).join('')}</div>${hata.length?`<p>${t('duzelen',hata.length,hata.filter(i=>son[i]).length)}</p>`:''}
+ <h3>${t('yanitlarin')}</h3><div class="oran">${t('zor').map((a,i)=>oran(a,z(i+1).filter(d=>d.ok).length,z(i+1).length)).join('')}</div>${hata.length?`<p>${t('duzelen',hata.length)}</p>`:''}
  <h3>${t('gercekte')}</h3><p>${DN().tarihte}</p>
  <div class="sat"><button data-defter>${t('defteriAc')}</button><button data-menu>${t('yeniOyun')}</button></div>`)}
+
+// İki kişilik sonuç: hedefe ilk ulaşan kazanır; erken bitirilirse hedefine daha yakın olan öndedir
+function ikiSon(){const o=[S,rakip()];if(S.iki.no)o.reverse();const yakin=p=>Math.min(100,Math.max(...[[p.sahip,'ulke'],[p.muttefik,'muttefik'],[{length:p.altin},'altin']].map(([l,k])=>Math.floor(l.length/(k=='ulke'?Math.min(K.length,HEDEFLER.ulke):HEDEFLER[k])*100)))),y=o.map(yakin),
+ en=S.kazanan??(y[0]==y[1]?null:y[0]>y[1]?0:1),dogru=p=>{const n=p.defter.length,d=p.defter.filter(x=>x.ok).length;return`${d}/${n}`},sat=(a,f)=>`<tr><th scope="row">${a}</th>${o.map((p,i)=>`<td>${f(p,i)}</td>`).join('')}</tr>`;
+ pencere(en==null?t('berabere'):S.kazanan!=null?t('kazandi',en):t('onde',en),`${S.kazanan!=null?konfeti():''}<table class="kars"><tr><td></td>${o.map((p,i)=>`<th scope="col" style="--u:${OY_RENK[i]}" class="${i==en?'en':''}">${oyuncuAd(i)}<small>${ad(p.ev)}</small></th>`).join('')}</tr>
+ ${sat(t('ulke'),p=>p.sahip.length)}${sat(t('muttefik'),p=>p.muttefik.length)}${sat(DN().para[0].toLocaleUpperCase(dil)+DN().para.slice(1),p=>p.altin)}${sat(t('dogruY'),dogru)}${sat(t('yakinlik'),(p,i)=>y[i]+'%')}</table>
+ <h3>${t('gercekte')}</h3><p>${DN().tarihte}</p><div class="sat"><button class="ana" data-menu>${t('yeniOyun')}</button><button data-kapat>${t('kapat')}</button></div>`)}
 
 // --- Kurulum ve olaylar
 function bilgi(h){const e=$('bilgi');e.hidden=!h;if(!h)return;const bos=h=='bos';e.innerHTML=`<b>${bos?t('bosYer'):h.ad()}</b><p>${bos?t((S?.donem||donem)=='bugun'?'bosMB':'bosM'):h.m()}</p>`;e.style.animation='none';e.offsetWidth;e.style.animation=''}
 const kureVar=Kure.kur($('harita'),(c,h)=>{if(menude)return;bilgi(h);if(c)secUlke(c)});$('yok').hidden=kureVar;
 const donemCiz=()=>$('donemler').innerHTML=['13','16','18','20','bugun'].map(d=>`<button role="radio" data-d="${d}" aria-checked="${d==donem}" tabindex="${d==donem?0:-1}">${MADALYON[d]}<b>${donemB(d).ad}</b><i>${donemB(d).yil}</i><small>${donemB(d).alt}</small></button>`).join('');
-function dilSec(d){dil=d;koy('historycraft-dil',d);document.documentElement.lang=d;document.querySelectorAll('[data-m]').forEach(e=>e.textContent=t(e.dataset.m));document.querySelectorAll('[data-ma]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ma)));$('donemler').setAttribute('aria-label',t('donem'));
+function kisiSec(n){kisi=n;document.querySelectorAll('[data-kisi]').forEach(b=>{const s=b.dataset.kisi==n;b.setAttribute('aria-checked',s);b.tabIndex=s?0:-1})}
+function dilSec(d){dil=d;koy('historycraft-dil',d);document.documentElement.lang=d;document.querySelectorAll('[data-m]').forEach(e=>e.textContent=t(e.dataset.m));document.querySelectorAll('[data-ma]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ma)));$('donemler').setAttribute('aria-label',t('donem'));$('kisiler').setAttribute('aria-label',t('kacKisi'));
  document.querySelectorAll('[data-dil]').forEach(b=>{b.setAttribute('aria-checked',b.dataset.dil==d);b.tabIndex=b.dataset.dil==d?0:-1});sirala();donemCiz();Kure.adlar(ad);sayac();panel()}
-document.addEventListener('keydown',e=>{const r=e.target.closest?.('[role=radio]');if(r&&/^Arrow/.test(e.key)){const l=[...r.parentNode.children],y=l[(l.indexOf(r)+(/Down|Right/.test(e.key)?1:l.length-1))%l.length],k=y.dataset.d?`[data-d="${y.dataset.d}"]`:`[data-dil="${y.dataset.dil}"]`;e.preventDefault();y.click();document.querySelector(k)?.focus();return}
+document.addEventListener('keydown',e=>{const r=e.target.closest?.('[role=radio]');if(r&&/^Arrow/.test(e.key)){const l=[...r.parentNode.children],y=l[(l.indexOf(r)+(/Down|Right/.test(e.key)?1:l.length-1))%l.length],k=y.dataset.d?`[data-d="${y.dataset.d}"]`:y.dataset.kisi?`[data-kisi="${y.dataset.kisi}"]`:`[data-dil="${y.dataset.dil}"]`;e.preventDefault();y.click();document.querySelector(k)?.focus();return}
  if(!$('soru').open||e.ctrlKey||e.metaKey||e.key.length>1)return;const n=Math.max('1234'.indexOf(e.key),'abcd'.indexOf(kucuk(e.key)));if(n<0)return;$('soru').querySelectorAll('.sik button')[n]?.click()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.d)donemSec(d.d);else if(d.dil)dilSec(d.dil)
- else if(d.basla){const k=al(KAYIT);if(k&&!k.bitti&&HARITA[k.donem])eminMi(t('eminYeni',HARITA[k.donem].ulke[k.ev][dil=='en'?'en':'ad']),t('evetYeni'),`data-evet="yeni" data-c2="${d.basla}"`);else if(k&&!k.bitti)yukle(k.donem).then(()=>b.click(),()=>basla2(d.basla));else basla2(d.basla)}
+ else if(d.kisi)kisiSec(+d.kisi)
+ else if(d.basla){const k=al(KAYIT);if(ilk)basla2(d.basla);else if(k&&!k.bitti&&HARITA[k.donem])eminMi(t('eminYeni',HARITA[k.donem].ulke[k.ev][dil=='en'?'en':'ad']),t('evetYeni'),`data-evet="yeni" data-c2="${d.basla}"`);else if(k&&!k.bitti)yukle(k.donem).then(()=>b.click(),()=>basla2(d.basla));else basla2(d.basla)}
  else if(d.evet){$('pencere').close();if(d.evet=='tur')turBitir();else if(d.evet=='bitir')bitir();else basla2(d.c2)}
  else if('bitir'in d)eminMi(t('eminBitir'),t('evetBitir'),'data-evet="bitir"')
  else if(d.e)eylem(d.e,sec);else if(d.c)cevapla(+d.c);else if(b.id=='devam')devam();
@@ -212,7 +239,7 @@ $('basla').onclick=()=>{if(!K.length)return;menu(false)};$('surdur').onclick=sur
 $('bulAc').onclick=bul;$('defterAc').onclick=defter;$('yardimAc').onclick=yardim;$('menuAc').onclick=oyunMenu;$('sesAc').onclick=()=>{sesli=!sesli;koy('historycraft-ses',sesli);sesSimge()};
 $('art').onclick=()=>Kure.yakin(1.5);$('eks').onclick=()=>Kure.yakin(1/1.5);$('ev').onclick=()=>S?Kure.git(S.ev,true):Kure.uzak();
 $('soru').addEventListener('cancel',e=>e.preventDefault());$('soru').addEventListener('close',()=>{if(!menude&&S?.q)soruCiz()});
-sesli=al('historycraft-ses')??true;sesSimge();dilSec(dil);document.fonts?.ready.then(Kure.iste);
+sesli=al('historycraft-ses')??true;sesSimge();kisiSec(1);dilSec(dil);document.fonts?.ready.then(Kure.iste);
 const basla=d=>{donemSec(donem);menu(true);if(d?.devam)surdur()};
 window.claude?.hot?.snapshot?.(()=>({devam:!!S&&!menude}));
 window.claude?.hot?.ready?window.claude.hot.ready(basla):basla(window.claude?.hot?.data);

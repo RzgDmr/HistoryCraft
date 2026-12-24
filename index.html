@@ -37,7 +37,7 @@ nav{display:flex;gap:8px}nav button{display:flex;gap:7px;align-items:center;padd
 .menude header{display:none}
 </style>
 <header>
-  <h1>HistoryCraft</h1><dl id="sayac"></dl>
+  <h1>HistoryCraft</h1><div id="kim" hidden></div><dl id="sayac"></dl>
   <nav><button id="bulAc" aria-label="Ülke bul" data-ma="bul"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span data-m="bul">Ülke bul</span></button><button id="defterAc" aria-label="Defter" data-ma="defter"><svg viewBox="0 0 24 24"><path d="M5 4h13v16H5zM5 8H3M5 12H3M5 16H3M9 9h6M9 13h6"/></svg><span data-m="defter">Defter</span></button><button id="yardimAc" aria-label="Nasıl oynanır?" data-ma="nasil"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 17v.1"/></svg><span data-m="yardim">Yardım</span></button><button id="sesAc" aria-label="Sesi aç veya kapat" data-ma="sesAc"></button><button id="menuAc" aria-label="Menü" data-ma="menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span data-m="menu">Menü</span></button></nav>
 </header>
 
@@ -93,6 +93,10 @@ body:not(.menude) #menu{display:none}
   <h1>HistoryCraft</h1>
   <p data-m="slogan">Bir dönem seç, bir ülkenin başına geç. Ticareti, ittifakı ve fethi tarih bilginle kazan.</p>
   <div id="donemler" role="radiogroup" aria-label="Dönem"></div>
+  <div id="kisiler" role="radiogroup" aria-label="Kaç kişi oynayacak?">
+    <button role="radio" data-kisi="1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.500-7.500 8-7.500s8 2.500 8 7.500"/></svg><b data-m="tekKisi">Tek kişi</b></button>
+    <button role="radio" data-kisi="2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8.500" r="3.500"/><path d="M1.500 20c0-4.500 2.800-6.500 6.500-6.500s6.500 2 6.500 6.500"/><circle cx="17" cy="7.500" r="3"/><path d="M16.500 12.800c3.600 0 6 2 6 6.200"/></svg><b data-m="ikiKisi">İki kişi</b><small data-m="ikiAlt">Aynı cihazda, sırayla</small></button>
+  </div>
   <div class="sat"><button class="ana buyuk" id="basla" data-m="ulkeniSec">Ülkeni seç</button><button class="buyuk" id="surdur" data-m="surdur" hidden>Kayıtlı oyuna dön</button></div>
   <div class="sat"><button class="sade" id="yardim2" data-m="nasil">Nasıl oynanır?</button></div>
 </section>
@@ -143,7 +147,14 @@ dialog{box-shadow:0 30px 90px #000b}dialog[open]{animation:ac .32s cubic-bezier(
 .konfeti{position:absolute;inset:0;overflow:hidden;pointer-events:none}.konfeti i{position:absolute;left:var(--x);top:-14px;width:9px;height:14px;border-radius:2px;background:var(--c);animation:yag 2.3s var(--d) ease-in both}@keyframes yag{to{transform:translateY(520px) rotate(var(--r));opacity:0}}
 @media(max-width:820px){#sayac{gap:5px}#sayac div{padding:3px 10px 3px 4px;gap:5px}#sayac dt{display:none}#sayac svg{width:26px;height:26px}.bas{margin:-14px -14px 0;padding:13px 14px}.arma{width:42px;height:49px}#yakin{left:10px;bottom:10px}#bilgi{bottom:10px;left:auto;right:10px;translate:none;width:calc(100% - 78px);padding:9px 12px}#bilgi p{font-size:15px}#afis b{font-size:42px}#donemler button{padding-block:4px}#donemler svg{width:42px;height:42px}#donemler [aria-checked=true]{padding-block:8px}.ust{padding:13px 16px}.ust svg{width:44px;height:44px}.ic{padding:14px 16px 18px}}
 #donemler button{align-items:center}#donemler [aria-checked=false] b{grid-row:1/3;align-self:center}#donemler [aria-checked=false] i{grid-row:1/3}
-@media(max-height:740px) and (min-width:821px){#menu{gap:9px}#menu h1{font-size:46px}#donemler{gap:6px}#donemler button{padding-block:3px;min-height:48px}#donemler svg{width:40px;height:40px}#donemler [aria-checked=true]{padding-block:5px}}
+@media(max-height:830px) and (min-width:821px){#menu{gap:9px}#menu h1{font-size:46px}#donemler{gap:6px}#donemler button{padding-block:3px;min-height:48px}#donemler svg{width:40px;height:40px}#donemler [aria-checked=true]{padding-block:5px}}
+#kisiler{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}#kisiler button{display:grid;grid-template-columns:30px 1fr;gap:0 11px;align-items:center;text-align:start;padding:7px 13px;border-radius:15px;background:linear-gradient(#1a2540,#141d33)}#kisiler svg{grid-row:1/3;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}#kisiler b{font-size:19px;line-height:1.15}#kisiler b:last-child{grid-row:1/3}#kisiler small{font-weight:400;font-size:15px;line-height:1.2;color:var(--soluk)}#kisiler [aria-checked=true]{background:linear-gradient(100deg,#2ce0cb,#19a99b);border-color:var(--tur);color:var(--turk)}#kisiler [aria-checked=true] small{color:var(--turk)}
+#kim{display:flex;gap:9px;align-items:center;border:2px solid var(--u);border-radius:99px;padding:4px 16px 4px 12px}#kim::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--u)}#kim[hidden]{display:none}#kim b{color:var(--u)}#kim span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.devret{display:flex;gap:16px;align-items:center;border-inline-start:6px solid var(--u);padding-inline-start:14px;font-size:20px}
+.kars{width:100%;border-collapse:collapse;font-variant-numeric:lining-nums tabular-nums}.kars :is(td,th){padding:8px 6px;border-bottom:1px solid var(--cizgi);text-align:center;font-size:18px}.kars td{font-weight:800}.kars [scope=row]{text-align:start;font-weight:400}.kars [scope=col]{border-bottom:4px solid var(--u)}.kars small{display:block;font-weight:400;font-size:15px}.kars .en{background:color-mix(in srgb,var(--u) 26%,transparent)}
+#devam:disabled{position:relative;overflow:hidden;opacity:1;background:var(--kart2);color:var(--ink);box-shadow:none;isolation:isolate}#devam:disabled::before{content:"";position:absolute;inset:0;z-index:-1;background:#25d9c455;transform-origin:left;animation:dol var(--s) linear both}@keyframes dol{from{transform:scaleX(0)}}
+@media(max-width:1450px){.iki nav span{display:none}}
+@media(max-width:820px){.iki header h1{display:none}#kim{flex:1;min-width:0;padding:5px 12px;display:grid;grid-template-columns:11px minmax(0,1fr);gap:0 8px;border-radius:14px;line-height:1.2}#kim::before{width:11px;height:11px;grid-row:1/3}#kim :is(b,span){font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kisiler small{display:none}#kisiler{grid-template-columns:1fr 1fr}#kisiler b{grid-row:1/3}#kisiler button{min-height:46px}}
 @media(prefers-reduced-motion:reduce){.konfeti,#afis{display:none!important}.fark{opacity:1}}
 </style>
 <dialog id="soru"></dialog><dialog id="pencere"></dialog>
