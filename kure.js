@@ -1,44 +1,44 @@
 // 3B dünya: ülkeler kürenin üstünde yükseltilmiş gerçek yüzeylerdir. Yalnız gerektiğinde çizilir.
 const Kure = (() => {
-  const RADYAN = Math.PI / 180,
-    THREE = window.THREE,
-    YUZEY = 1.009,
-    RENKLER = ['#c2694f', '#cf9a45', '#8f9a4f', '#5f9b7d', '#a0688f', '#c98591', '#8f78cf', '#6f86bd'];
-  let haritaKutusu,
-    yaziTuvali,
-    cizim,
-    cizici,
-    sahne,
-    kamera,
-    isik,
-    grup,
-    ulkeler = {},
-    ulkeModelleri = {},
-    secili = null,
-    tiklaninca = () => {},
-    boylam = 33,
-    enlem = 30,
-    uzaklik = 4,
-    genislik = 1,
-    yukseklik = 1,
-    oran = 1,
-    kirli = true,
-    donuyor = false,
-    ucusBilgisi = null,
-    hiz = [0, 0],
-    yollar = [],
-    ozelRenkler = {},
-    sonA = 0,
-    yolT = 0,
-    hazir = false,
-    halklar = [],
-    devletsizAlanlar = [],
-    hareketler = [],
-    efektler = [],
-    bulut = null,
-    ustte = null,
-    bakT = 0,
-    ozTus = 0;
+  const RADYAN = Math.PI / 180;
+  const THREE = window.THREE;
+  const YUZEY = 1.009;
+  const RENKLER = ['#c2694f', '#cf9a45', '#8f9a4f', '#5f9b7d', '#a0688f', '#c98591', '#8f78cf', '#6f86bd'];
+  let haritaKutusu;
+  let yaziTuvali;
+  let cizim;
+  let cizici;
+  let sahne;
+  let kamera;
+  let isik;
+  let grup;
+  let ulkeler = {};
+  let ulkeModelleri = {};
+  let secili = null;
+  let tiklaninca = () => {};
+  let boylam = 33;
+  let enlem = 30;
+  let uzaklik = 4;
+  let genislik = 1;
+  let yukseklik = 1;
+  let oran = 1;
+  let kirli = true;
+  let donuyor = false;
+  let ucusBilgisi = null;
+  let hiz = [0, 0];
+  let yollar = [];
+  let ozelRenkler = {};
+  let sonA = 0;
+  let yolT = 0;
+  let hazir = false;
+  let halklar = [];
+  let devletsizAlanlar = [];
+  let hareketler = [];
+  let efektler = [];
+  let bulut = null;
+  let ustte = null;
+  let bakT = 0;
+  let ozTus = 0;
   const hareketsiz = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const kureNoktasi = (lo, la, r = 1) => [
     r * Math.cos(la * RADYAN) * Math.cos(lo * RADYAN),
@@ -48,12 +48,12 @@ const Kure = (() => {
   // Tek seferlik hareketler: canlan(süre, s=>..., gecikme); s 0'dan 1'e yumuşayarak gider
   const hareketEkle = (ms, f, bek = 0) =>
     hareketsiz ? f(1) : (hareketler.push({ t: performance.now() + bek, ms, f }), yenidenCiz());
-  const sinirla = (v, a, b) => Math.max(a, Math.min(b, v)),
-    yenidenCiz = () => {
-      kirli = true;
-    };
-  const odakUzakligi = () => yukseklik / 2 / Math.tan((kamera.fov / 2) * RADYAN),
-    pxRad = () => odakUzakligi() / (uzaklik - 1);
+  const sinirla = (v, a, b) => Math.max(a, Math.min(b, v));
+  const yenidenCiz = () => {
+    kirli = true;
+  };
+  const odakUzakligi = () => yukseklik / 2 / Math.tan((kamera.fov / 2) * RADYAN);
+  const pxRad = () => odakUzakligi() / (uzaklik - 1);
   const enUzak = () => {
     const r = Math.min(genislik, yukseklik) * 0.44;
     return Math.hypot(1, odakUzakligi() / r);
@@ -63,18 +63,18 @@ const Kure = (() => {
   const kenarlariBol = (h) => {
     const o = [];
     h.forEach((a, i) => {
-      const b = h[(i + 1) % h.length],
-        n = Math.ceil(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) / 3) || 1;
+      const b = h[(i + 1) % h.length];
+      const n = Math.ceil(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) / 3) || 1;
       for (let j = 0; j < n; j++) o.push([a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n]);
     });
     return o;
   };
   function geometri(polys, UST = 1.009) {
-    const p = [],
-      u = [],
-      n = [],
-      ix = [],
-      kenar = [];
+    const p = [];
+    const u = [];
+    const n = [];
+    const ix = [];
+    const kenar = [];
     const ekle = (x, y) => {
       const v = kureNoktasi(x, y);
       p.push(v[0] * UST, v[1] * UST, v[2] * UST);
@@ -83,52 +83,52 @@ const Kure = (() => {
       return p.length / 3 - 1;
     };
     for (const poly of polys) {
-      const H = poly.map(kenarlariBol),
-        nok = H.flat(),
-        vec = H.map((h) => h.map((q) => new THREE.Vector2(...q)));
+      const H = poly.map(kenarlariBol);
+      const nok = H.flat();
+      const vec = H.map((h) => h.map((q) => new THREE.Vector2(...q)));
       let uc;
       try {
         uc = THREE.ShapeUtils.triangulateShape(vec[0], vec.slice(1));
       } catch {
         continue;
       }
-      const L = nok.slice(),
-        orta = new Map(),
-        kes = (a, b) => {
-          const k = a < b ? a + '_' + b : b + '_' + a;
-          if (!orta.has(k)) {
-            orta.set(k, L.length);
-            L.push([(L[a][0] + L[b][0]) / 2, (L[a][1] + L[b][1]) / 2]);
-          }
-          return orta.get(k);
-        };
+      const L = nok.slice();
+      const orta = new Map();
+      const kes = (a, b) => {
+        const k = a < b ? a + '_' + b : b + '_' + a;
+        if (!orta.has(k)) {
+          orta.set(k, L.length);
+          L.push([(L[a][0] + L[b][0]) / 2, (L[a][1] + L[b][1]) / 2]);
+        }
+        return orta.get(k);
+      };
       const uzun = (a, b) =>
         Math.hypot((L[a][0] - L[b][0]) * Math.cos((L[a][1] * RADYAN) / 1.2), L[a][1] - L[b][1]) > 6;
       // Kenar kararı yalnız kenara bağlıdır, bu yüzden komşu üçgenlerde çatlak oluşmaz
       const son = [];
       const yig = uc.map((t) => [...t, 0]);
       while (yig.length) {
-        const [a, b, c, s] = yig.pop(),
-          A = s < 7 && uzunS(a, b),
-          B = s < 7 && uzunS(b, c),
-          C = s < 7 && uzunS(c, a);
+        const [a, b, c, s] = yig.pop();
+        const A = s < 7 && uzunS(a, b);
+        const B = s < 7 && uzunS(b, c);
+        const C = s < 7 && uzunS(c, a);
         if (!A && !B && !C) {
           son.push([a, b, c]);
           continue;
         }
         if (A && B && C) {
-          const x = kes(a, b),
-            y = kes(b, c),
-            z = kes(c, a);
+          const x = kes(a, b);
+          const y = kes(b, c);
+          const z = kes(c, a);
           yig.push([a, x, z, s + 1], [x, b, y, s + 1], [z, y, c, s + 1], [x, y, z, s + 1]);
         } else if (A + B + C == 1) {
-          const [q, r, t] = A ? [a, b, c] : B ? [b, c, a] : [c, a, b],
-            m = kes(q, r);
+          const [q, r, t] = A ? [a, b, c] : B ? [b, c, a] : [c, a, b];
+          const m = kes(q, r);
           yig.push([q, m, t, s + 1], [m, r, t, s + 1]);
         } else {
-          const [q, r, t] = !C ? [a, b, c] : !A ? [b, c, a] : [c, a, b],
-            m = kes(q, r),
-            k = kes(r, t);
+          const [q, r, t] = !C ? [a, b, c] : !A ? [b, c, a] : [c, a, b];
+          const m = kes(q, r);
+          const k = kes(r, t);
           yig.push([q, m, t, s + 1], [m, k, t, s + 1], [m, r, k, s + 1]);
         }
       }
@@ -155,14 +155,15 @@ const Kure = (() => {
     return { yuz, kenar, ...kenarGeo(kenar, UST) };
   }
   function kenarGeo(l, UST = 1.009) {
-    const dv = [],
-      cz = [],
-      F = (a) => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
+    const dv = [];
+    const cz = [];
+    const F = (a) =>
+      new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
     for (const [a, b] of l) {
-      const A = kureNoktasi(...a, UST + 0.0006),
-        B = kureNoktasi(...b, UST + 0.0006),
-        a0 = kureNoktasi(...a, 0.975),
-        b0 = kureNoktasi(...b, 0.975);
+      const A = kureNoktasi(...a, UST + 0.0006);
+      const B = kureNoktasi(...b, UST + 0.0006);
+      const a0 = kureNoktasi(...a, 0.975);
+      const b0 = kureNoktasi(...b, 0.975);
       cz.push(...A, ...B);
       dv.push(...a0, ...b0, ...B, ...a0, ...B, ...A);
     }
@@ -176,7 +177,11 @@ const Kure = (() => {
       }, 0) / 2,
     );
 
-  let kabartma, dogal, duvarMalzemesi, cizgiMalzemesi, seciliMalzemesi;
+  let kabartma;
+  let dogal;
+  let duvarMalzemesi;
+  let cizgiMalzemesi;
+  let seciliMalzemesi;
   function kur(kap, onTik) {
     haritaKutusu = kap;
     tiklaninca = onTik;
@@ -240,9 +245,9 @@ const Kure = (() => {
     );
     const y = [];
     for (let i = 0; i < 1400; i++) {
-      const z = Math.random() * 2 - 1,
-        a = Math.random() * 6.283,
-        s = Math.sqrt(1 - z * z);
+      const z = Math.random() * 2 - 1;
+      const a = Math.random() * 6.283;
+      const s = Math.sqrt(1 - z * z);
       y.push(30 * s * Math.cos(a), 30 * z, 30 * s * Math.sin(a));
     }
     sahne.add(
@@ -271,8 +276,8 @@ const Kure = (() => {
     grup = new THREE.Group();
     sahne.add(grup);
     const ro = new ResizeObserver(() => {
-      const ilk = genislik == 1,
-        es = uzakD0();
+      const ilk = genislik == 1;
+      const es = uzakD0();
       genislik = haritaKutusu.clientWidth;
       yukseklik = haritaKutusu.clientHeight;
       if (!genislik || !yukseklik) return;
@@ -323,8 +328,8 @@ const Kure = (() => {
     const giris = (i) => (((ulkeler[i].c[0] - boylam + 540) % 360) - 180 + 100) * 4;
     const renk = {};
     for (const [i, u] of Object.entries(ulkeler).sort((a, b) => b[1].k.length - a[1].k.length)) {
-      const dolu = u.k.map((k) => renk[k]),
-        bas = (i.charCodeAt(0) * 7 + i.charCodeAt(1) * 3) % 8;
+      const dolu = u.k.map((k) => renk[k]);
+      const bas = (i.charCodeAt(0) * 7 + i.charCodeAt(1) * 3) % 8;
       let r = bas;
       for (let j = 0; j < 8; j++)
         if (!dolu.includes((bas + j) % 8)) {
@@ -332,19 +337,19 @@ const Kure = (() => {
           break;
         }
       renk[i] = r;
-      const g = geometri(u.p),
-        o = new THREE.Group(),
-        m = new THREE.Mesh(g.yuz, new THREE.MeshLambertMaterial({ map: kabartma, color: RENKLER[r] }));
+      const g = geometri(u.p);
+      const o = new THREE.Group();
+      const m = new THREE.Mesh(g.yuz, new THREE.MeshLambertMaterial({ map: kabartma, color: RENKLER[r] }));
       o.add(m, new THREE.Mesh(g.duvar, duvarMalzemesi), new THREE.LineSegments(g.cizgi, cizgiMalzemesi));
       grup.add(o);
-      let en = 0,
-        kutu;
+      let en = 0;
+      let kutu;
       for (const p of u.p) {
         const a = alan(p[0]);
         if (a > en) {
           en = a;
-          const x = p[0].map((q) => q[0]),
-            y = p[0].map((q) => q[1]);
+          const x = p[0].map((q) => q[0]);
+          const y = p[0].map((q) => q[1]);
           kutu = (Math.max(...x) - Math.min(...x)) * Math.cos(u.c[1] * RADYAN) * RADYAN;
         }
       }
@@ -357,8 +362,8 @@ const Kure = (() => {
         w: Math.min(kutu, Math.sqrt(en * Math.cos(u.c[1] * RADYAN)) * RADYAN * 1.5),
         a: en,
         kutu: u.p.map((p) => {
-          const x = p[0].map((q) => q[0]),
-            y = p[0].map((q) => q[1]);
+          const x = p[0].map((q) => q[0]);
+          const y = p[0].map((q) => q[1]);
           return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
         }),
       };
@@ -377,14 +382,14 @@ const Kure = (() => {
     yenidenCiz();
   }
   // Yönetilen topraklar tek ülke gibi çizilir: iki toprağın ortak kenarı iki kez geçer, silinir; yalnız dış sınır kalır
-  let imparatorlukModeli = null,
-    imparatorlukKodu = '',
-    evKodu = null,
-    imparatorlukGenisligi = 0,
-    adBul = (i) => ulkeler[i].ad;
+  let imparatorlukModeli = null;
+  let imparatorlukKodu = '';
+  let evKodu = null;
+  let imparatorlukGenisligi = 0;
+  let adBul = (i) => ulkeler[i].ad;
   function imparatorluk() {
-    const l = Object.keys(ulkeModelleri).filter((i) => ozelRenkler[i] == 'benim'),
-      kod = l.join();
+    const l = Object.keys(ulkeModelleri).filter((i) => ozelRenkler[i] == 'benim');
+    const kod = l.join();
     if (kod == imparatorlukKodu) return;
     imparatorlukKodu = kod;
     if (imparatorlukModeli) {
@@ -395,13 +400,13 @@ const Kure = (() => {
     for (const i in ulkeModelleri)
       for (const k of [1, 2]) ulkeModelleri[i].o.children[k].visible = ozelRenkler[i] != 'benim';
     if (!l.length) return;
-    const nk = (p) => p[0].toFixed(3) + ' ' + p[1].toFixed(3),
-      M = new Map();
+    const nk = (p) => p[0].toFixed(3) + ' ' + p[1].toFixed(3);
+    const M = new Map();
     for (const i of l)
       for (const k of ulkeModelleri[i].kenar) {
-        const a = nk(k[0]),
-          b = nk(k[1]),
-          x = a < b ? a + b : b + a;
+        const a = nk(k[0]);
+        const b = nk(k[1]);
+        const x = a < b ? a + b : b + a;
         M.has(x) ? M.set(x, null) : M.set(x, k);
       }
     const g = kenarGeo([...M.values()].filter(Boolean));
@@ -426,13 +431,13 @@ const Kure = (() => {
     if (!hazir) return;
     imparatorluk();
     for (const i in ulkeModelleri) {
-      const c = ulkeModelleri[i].m.material.color,
-        h = oyuncuRenkleri[ozelRenkler[i]] || RENKLER[ulkeModelleri[i].r],
-        once = ulkeModelleri[i].h || RENKLER[ulkeModelleri[i].r];
+      const c = ulkeModelleri[i].m.material.color;
+      const h = oyuncuRenkleri[ozelRenkler[i]] || RENKLER[ulkeModelleri[i].r];
+      const once = ulkeModelleri[i].h || RENKLER[ulkeModelleri[i].r];
       ulkeModelleri[i].h = h;
       if (ozelRenkler[i] == 'benim' && h != once && Object.keys(eski).length) {
-        const a = new THREE.Color(once),
-          b = new THREE.Color(h);
+        const a = new THREE.Color(once);
+        const b = new THREE.Color(h);
         ulkeModelleri[i].dol = 1;
         hareketEkle(1500, (s) => {
           c.copy(a).lerp(b, s);
@@ -445,12 +450,12 @@ const Kure = (() => {
   }
   function secCiz() {
     for (const i in ulkeModelleri) {
-      const s = i == secili && ozelRenkler[i] != 'benim',
-        o = ulkeModelleri[i].o;
+      const s = i == secili && ozelRenkler[i] != 'benim';
+      const o = ulkeModelleri[i].o;
       if (s != !!ulkeModelleri[i].kalk) {
         ulkeModelleri[i].kalk = s;
-        const a = o.scale.x,
-          b = s ? 1.018 : 1;
+        const a = o.scale.x;
+        const b = s ? 1.018 : 1;
         hareketEkle(260, (q) => o.scale.setScalar(a + (b - a) * q));
       }
       ulkeModelleri[i].o.children[2].material = s ? seciliMalzemesi : cizgiMalzemesi;
@@ -466,12 +471,12 @@ const Kure = (() => {
   }
   function git(i, yakin) {
     if (!hazir || !ulkeler[i]) return;
-    const [x, y] = ulkeler[i].c,
-      w = ulkeModelleri[i].w,
-      h = yakin ? sinirla(1 + Math.max(0.75, w * 2.1), 1.6, enUzak()) : uzaklik;
-    const bas = [boylam, enlem, uzaklik],
-      dx = ((x - boylam + 540) % 360) - 180,
-      la = sinirla(y - (yakin ? 0 : 0), -75, 75);
+    const [x, y] = ulkeler[i].c;
+    const w = ulkeModelleri[i].w;
+    const h = yakin ? sinirla(1 + Math.max(0.75, w * 2.1), 1.6, enUzak()) : uzaklik;
+    const bas = [boylam, enlem, uzaklik];
+    const dx = ((x - boylam + 540) % 360) - 180;
+    const la = sinirla(y - (yakin ? 0 : 0), -75, 75);
     donuyor = false;
     hiz = [0, 0];
     if (hareketsiz) {
@@ -494,17 +499,17 @@ const Kure = (() => {
     yenidenCiz();
   };
   function yay(x, y) {
-    const a = kureNoktasi(...x),
-      b = kureNoktasi(...y),
-      k = Math.acos(sinirla(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)),
-      n = Math.max(24, Math.round(k * 40)),
-      P = [];
+    const a = kureNoktasi(...x);
+    const b = kureNoktasi(...y);
+    const k = Math.acos(sinirla(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
+    const n = Math.max(24, Math.round(k * 40));
+    const P = [];
     for (let i = 0; i <= n; i++) {
-      const t = i / n,
-        s = Math.sin(k) || 1,
-        x = Math.sin((1 - t) * k) / s,
-        y = Math.sin(t * k) / s,
-        h = YUZEY + 0.004 + Math.sin(t * Math.PI) * Math.min(0.22, k * 0.13);
+      const t = i / n;
+      const s = Math.sin(k) || 1;
+      const x = Math.sin((1 - t) * k) / s;
+      const y = Math.sin(t * k) / s;
+      const h = YUZEY + 0.004 + Math.sin(t * Math.PI) * Math.min(0.22, k * 0.13);
       P.push([0, 1, 2].map((j) => (a[j] * x + b[j] * y) * h));
     }
     return P;
@@ -525,8 +530,8 @@ const Kure = (() => {
   // Kendi ülkemizden hedefe giden haberci; varınca biter() çağrılır
   function gonder(a, b, biter) {
     if (!hazir || hareketsiz) return biter();
-    const P = yay(ulkeler[a].c, ulkeler[b].c),
-      e = { P, t: performance.now(), tip: 'haberci' };
+    const P = yay(ulkeler[a].c, ulkeler[b].c);
+    const e = { P, t: performance.now(), tip: 'haberci' };
     efektler.push(e);
     yenidenCiz();
     setTimeout(biter, 900);
@@ -535,8 +540,8 @@ const Kure = (() => {
     efektler = efektler.filter((e) => simdi - e.t < (e.tip == 'haberci' ? 950 : 1500));
     for (const e of efektler) {
       if (e.tip == 'haberci') {
-        const s = Math.min(1, (simdi - e.t) / 900),
-          n = e.P.length - 1;
+        const s = Math.min(1, (simdi - e.t) / 900);
+        const n = e.P.length - 1;
         for (let k = 0; k < 9; k++) {
           const p = e.P[Math.max(0, Math.round((s - k * 0.018) * n))];
           if (gizli(p)) continue;
@@ -552,10 +557,10 @@ const Kure = (() => {
       }
       const y = ulkeModelleri[e.c];
       if (!y || gizli(y.v)) continue;
-      const [x, z] = izdusum(y.v),
-        s = (simdi - e.t) / 1500,
-        R0 = e.tip == 'fetih' ? 120 : 70,
-        renk = e.tip == 'kotu' ? '#ff8166' : e.tip == 'fetih' ? '#ffd98a' : '#25d9c4';
+      const [x, z] = izdusum(y.v);
+      const s = (simdi - e.t) / 1500;
+      const R0 = e.tip == 'fetih' ? 120 : 70;
+      const renk = e.tip == 'kotu' ? '#ff8166' : e.tip == 'fetih' ? '#ffd98a' : '#25d9c4';
       for (const g of [0, 0.18]) {
         const q = sinirla((s - g) / 0.7, 0, 1);
         if (!q || q == 1) continue;
@@ -567,8 +572,8 @@ const Kure = (() => {
         cizim.stroke();
       }
       for (const [a, h, f] of e.k) {
-        const q = 1 - (1 - s) ** 2,
-          u = R0 * 1.15 * h * q;
+        const q = 1 - (1 - s) ** 2;
+        const u = R0 * 1.15 * h * q;
         cizim.globalAlpha = 1 - s;
         cizim.fillStyle = f < 0.4 ? '#fff' : renk;
         cizim.beginPath();
@@ -585,11 +590,11 @@ const Kure = (() => {
     return [((yv.x + 1) / 2) * genislik, ((1 - yv.y) / 2) * yukseklik];
   }
   function gizli(p) {
-    const C = kamera.position,
-      v = [p[0] - C.x, p[1] - C.y, p[2] - C.z],
-      b = C.x * v[0] + C.y * v[1] + C.z * v[2],
-      a = v[0] ** 2 + v[1] ** 2 + v[2] ** 2,
-      q = b * b - a * (uzaklik * uzaklik - 1);
+    const C = kamera.position;
+    const v = [p[0] - C.x, p[1] - C.y, p[2] - C.z];
+    const b = C.x * v[0] + C.y * v[1] + C.z * v[2];
+    const a = v[0] ** 2 + v[1] ** 2 + v[2] ** 2;
+    const q = b * b - a * (uzaklik * uzaklik - 1);
     return q > 0 && (-b - Math.sqrt(q)) / a < 0.998;
   }
   function etiketler() {
@@ -620,9 +625,9 @@ const Kure = (() => {
       cizim.stroke();
       // Yolda gidip gelen yük
       if (!hareketsiz) {
-        const n = P.length - 1,
-          q = (yolT / (n * 75) + n * 0.37) % 2,
-          p = P[Math.round((q < 1 ? q : 2 - q) * n)];
+        const n = P.length - 1;
+        const q = (yolT / (n * 75) + n * 0.37) % 2;
+        const p = P[Math.round((q < 1 ? q : 2 - q) * n)];
         if (!gizli(p)) {
           const [x, y] = izdusum(p);
           cizim.setLineDash([]);
@@ -640,9 +645,9 @@ const Kure = (() => {
     cizim.setLineDash([]);
     cizim.textAlign = 'center';
     cizim.textBaseline = 'middle';
-    const pr = pxRad(),
-      C = kamera.position,
-      dolu = [];
+    const pr = pxRad();
+    const C = kamera.position;
+    const dolu = [];
     const l = Object.keys(ulkeModelleri).sort(
       (a, b) =>
         (b == evKodu) - (a == evKodu) ||
@@ -651,12 +656,12 @@ const Kure = (() => {
     );
     for (const i of l) {
       if (ozelRenkler[i] == 'benim' && i != evKodu) continue;
-      const y = ulkeModelleri[i],
-        W = i == evKodu ? Math.max(y.w, imparatorlukGenisligi) : y.w,
-        c = (y.v[0] * C.x + y.v[1] * C.y + y.v[2] * C.z) / uzaklik;
+      const y = ulkeModelleri[i];
+      const W = i == evKodu ? Math.max(y.w, imparatorlukGenisligi) : y.w;
+      const c = (y.v[0] * C.x + y.v[1] * C.y + y.v[2] * C.z) / uzaklik;
       if (c < YUZEY / uzaklik + 0.1) continue;
-      const ad = adBul(i),
-        on = i == secili || ozelRenkler[i];
+      const ad = adBul(i);
+      const on = i == secili || ozelRenkler[i];
       let px = sinirla(((W * pr) / ad.length) * 1.7, 13, i == evKodu ? 30 : 23);
       if (i == secili) px = Math.max(px, 17);
       const gen = ad.length * px * 0.46;
@@ -680,12 +685,12 @@ const Kure = (() => {
     }
     for (const h of halklar) {
       h.e = null;
-      const v = kureNoktasi(h.x, h.y, 1.004),
-        c = (v[0] * C.x + v[1] * C.y + v[2] * C.z) / uzaklik;
+      const v = kureNoktasi(h.x, h.y, 1.004);
+      const c = (v[0] * C.x + v[1] * C.y + v[2] * C.z) / uzaklik;
       if (c < YUZEY / uzaklik + 0.16) continue;
-      const [x, z] = izdusum(v),
-        px = sinirla(pr * 0.05, 13, 18),
-        gen = h.ad().length * px * 0.42;
+      const [x, z] = izdusum(v);
+      const px = sinirla(pr * 0.05, 13, 18);
+      const gen = h.ad().length * px * 0.42;
       if (
         x < -40 ||
         x > genislik + 40 ||
@@ -764,8 +769,8 @@ const Kure = (() => {
   }
 
   const parmaklar = new Map();
-  let tas = 0,
-    ara = 0;
+  let tas = 0;
+  let ara = 0;
   const nerede = (e) => {
     const r = haritaKutusu.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
@@ -790,16 +795,16 @@ const Kure = (() => {
   function vur(x, y, pay) {
     sonLL = null;
     const n = new THREE.Vector3((x / genislik) * 2 - 1, 1 - (y / yukseklik) * 2, 0.5)
-        .unproject(kamera)
-        .sub(kamera.position)
-        .normalize(),
-      C = kamera.position,
-      b = C.dot(n),
-      q = b * b - (uzaklik * uzaklik - YUZEY * YUZEY);
+      .unproject(kamera)
+      .sub(kamera.position)
+      .normalize();
+    const C = kamera.position;
+    const b = C.dot(n);
+    const q = b * b - (uzaklik * uzaklik - YUZEY * YUZEY);
     if (q < 0) return null;
-    const p = C.clone().addScaledVector(n, -b - Math.sqrt(q)),
-      la = Math.asin(sinirla(p.y / YUZEY, -1, 1)) / RADYAN,
-      lo = Math.atan2(-p.z, p.x) / RADYAN;
+    const p = C.clone().addScaledVector(n, -b - Math.sqrt(q));
+    const la = Math.asin(sinirla(p.y / YUZEY, -1, 1)) / RADYAN;
+    const lo = Math.atan2(-p.z, p.x) / RADYAN;
     sonLL = [lo, la];
     for (const i in ulkeModelleri)
       if (
@@ -810,12 +815,12 @@ const Kure = (() => {
         })
       )
         return i;
-    let en = pay,
-      s = null;
+    let en = pay;
+    let s = null;
     for (const i in ulkeModelleri) {
       if (gizli(ulkeModelleri[i].v)) continue;
-      const [a, c] = izdusum(ulkeModelleri[i].v),
-        m = Math.hypot(a - x, c - y);
+      const [a, c] = izdusum(ulkeModelleri[i].v);
+      const m = Math.hypot(a - x, c - y);
       if (m < en) {
         en = m;
         s = i;
@@ -851,8 +856,8 @@ const Kure = (() => {
       const n = nerede(e);
       parmaklar.set(e.pointerId, n);
       if (parmaklar.size == 1) {
-        const dx = n[0] - o[0],
-          dy = n[1] - o[1];
+        const dx = n[0] - o[0];
+        const dy = n[1] - o[1];
         tas += Math.hypot(dx, dy);
         if (tas > 6) {
           donuyor = false;
@@ -863,8 +868,8 @@ const Kure = (() => {
           yenidenCiz();
         }
       } else {
-        const [a, b] = [...parmaklar.values()],
-          m = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const [a, b] = [...parmaklar.values()];
+        const m = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (ara) yakin(m / ara);
         ara = m;
       }
@@ -874,9 +879,9 @@ const Kure = (() => {
       if (parmaklar.size == 1 && tas <= 6) {
         hiz = [0, 0];
         const h = halklar.find(
-            (h) => h.e && Math.abs(h.e[0] - n[0]) < h.e[2] && Math.abs(h.e[1] - n[1]) < h.e[3],
-          ),
-          i = h ? null : vur(...n, e.pointerType == 'touch' ? 24 : 10);
+          (h) => h.e && Math.abs(h.e[0] - n[0]) < h.e[2] && Math.abs(h.e[1] - n[1]) < h.e[3],
+        );
+        const i = h ? null : vur(...n, e.pointerType == 'touch' ? 24 : 10);
         if (i) tiklaninca(i);
         else if (h) tiklaninca(null, h);
         else if (sonLL && devletsizAlanlar.some((p) => icte(...sonLL, p))) tiklaninca(null, 'bos');
@@ -923,8 +928,8 @@ const Kure = (() => {
       yenidenCiz();
     },
     uzak: () => {
-      const a = uzaklik,
-        b = enUzak();
+      const a = uzaklik;
+      const b = enUzak();
       ucusBilgisi = null;
       if (hareketsiz) uzaklik = b;
       else

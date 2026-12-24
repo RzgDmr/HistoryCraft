@@ -98,6 +98,7 @@ const METIN = {
     sira: (n) => `Sıra ${n + 1}. oyuncuda`,
     devret: (n) => `Cihazı ${n + 1}. oyuncuya ver. Hazır olunca başla.`,
     hazirim: 'Hazırım, başla',
+    osmanliyaSaldirilmaz: "Osmanlı Devleti'ne saldırılamaz.",
     rakipEv: 'Rakibin ana ülkesi. Ona hamle yapılamaz.',
     rakipT: 'Rakibinin toprağı. Yalnız elinden alabilirsin.',
     rakipYer: (n) => `${n + 1}. oyuncunun`,
@@ -123,7 +124,7 @@ const METIN = {
     yanlisin: ' (yanlış yanıtladın)',
     ulkeAdi: 'Ülke adı yaz',
     bulunamadi: 'Bu dönemde böyle bir ülke yok.',
-    yardimL: (h, e, d, H, p, iki) => [
+    yardimL: (h, e, d, H, p, iki, osmanli) => [
       ...(iki
         ? [
             `<b>İki kişilik oyun:</b> Sırayla oynarsınız. Turunu bitiren cihazı öbürüne verir. Hedeflerden birine ilk ulaşan kazanır. Rakibinin kazandığı toprakları elinden alabilirsin, ana ülkesini alamazsın.`,
@@ -133,6 +134,11 @@ const METIN = {
       `Her turda ${h} hamlen var. Her hamle bir tarih sorusu açar; doğru yanıtlarsan gerçekleşir.`,
       `Hamleler döneme göre değişir. ${d} için: ${e}.`,
       `Kazandığın ülkenin toprakları seninkine katılır ve tek ülke olursunuz.`,
+      ...(osmanli
+        ? [
+            "Osmanlı Devleti'ne saldırılamaz; onunla ticaret yapabilir, elçi gönderebilir ve ittifak kurabilirsin.",
+          ]
+        : []),
       `İttifak için durum en az 50 olmalı. Durum -50'nin altına inerse komşun sana karşı harekete geçebilir.`,
       `Yanlış yanıtladığında doğru yanıt ve konu anlatımı ekranda kalır; kısa bir bekleme süresinden sonra devam edersin.`,
       `Her üç turda bir dönemin gerçek bir olayı karşına çıkar.`,
@@ -273,6 +279,7 @@ const METIN = {
     sira: (n) => `Player ${n + 1}'s turn`,
     devret: (n) => `Pass the device to Player ${n + 1}. Start when you are ready.`,
     hazirim: "I'm ready",
+    osmanliyaSaldirilmaz: 'The Ottoman state cannot be attacked.',
     rakipEv: "Your rival's home country. You cannot make a move on it.",
     rakipT: "Your rival's land. You can only take it from them.",
     rakipYer: (n) => `held by Player ${n + 1}`,
@@ -298,7 +305,7 @@ const METIN = {
     yanlisin: ' (you got this wrong)',
     ulkeAdi: 'Type a country name',
     bulunamadi: 'There is no such country in this era.',
-    yardimL: (h, e, d, H, p, iki) => [
+    yardimL: (h, e, d, H, p, iki, osmanli) => [
       ...(iki
         ? [
             `<b>Two-player game:</b> You take turns. When you end your turn, pass the device. The first to reach any goal wins. You can take lands your rival has won, but not their home country.`,
@@ -308,6 +315,9 @@ const METIN = {
       `You have ${h} moves each turn. Every move opens a history question; answer correctly and the move succeeds.`,
       `Moves change with the era. In this era (${d}): ${e}.`,
       `The lands of a country you win join yours, and you become one country.`,
+      ...(osmanli
+        ? ['The Ottoman state cannot be attacked; you can trade with it, send envoys and form an alliance.']
+        : []),
       `Relations must be at least 50 for an alliance. If they fall below -50, a neighbour may move against you.`,
       `When you get a question wrong, the correct answer and an explanation stay on screen; you can continue after a short wait.`,
       `Every three turns a real event from the era comes up.`,

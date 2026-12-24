@@ -1,39 +1,39 @@
 {
   const oge = (id) => document.getElementById(id);
   // --- Kurallar: dengeyi değiştirmek için yalnız burayı düzenleyin
-  const TUR_BASINA_HAMLE = 3,
-    BEKLEME_SURESI = 5,
-    HEDEF_SAYILARI = { ulke: 12, muttefik: 8, altin: 5000 },
-    FETIH_BEDELI = [0, 100, 200, 350],
-    ELCI_BEDELI = 20,
-    BASLANGIC_PARASI = 250;
-  const ulkeGeliri = (g) => 10 * g,
-    ticaretYoluGeliri = (g) => 5 * g,
-    ticaretKazanci = (g) => 30 * g,
-    muttefikGeliri = (g) => 8 * g;
-  const sinirla = (v, a = -100, b = 100) => Math.max(a, Math.min(b, v));
+  const TUR_BASINA_HAMLE = 3;
+  const BEKLEME_SURESI = 5;
+  const HEDEF_SAYILARI = { ulke: 12, muttefik: 8, altin: 5000 };
+  const FETIH_BEDELI = [0, 100, 200, 350];
+  const ELCI_BEDELI = 20;
+  const BASLANGIC_PARASI = 250;
+  const ulkeGeliri = (guc) => 10 * guc;
+  const ticaretYoluGeliri = (guc) => 5 * guc;
+  const ticaretKazanci = (guc) => 30 * guc;
+  const muttefikGeliri = (guc) => 8 * guc;
+  const sinirla = (deger, enAz = -100, enCok = 100) => Math.max(enAz, Math.min(enCok, deger));
 
   // --- Durum. oyun düz JSON'dur; her değişiklikte tarayıcıya kaydedilir.
-  let oyun = null,
-    secilenUlke = null,
-    ulkeler = {},
-    ulkeKodlari = [],
-    donem = '16',
-    menuAcik = true,
-    sesAcik = true;
-  const KAYIT_ADI = 'historycraft-1',
-    kayitOku = (k) => {
-      try {
-        return JSON.parse(localStorage.getItem(k));
-      } catch {
-        return null;
-      }
-    },
-    kayitYaz = (k, v) => {
-      try {
-        v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
-      } catch {}
-    };
+  let oyun = null;
+  let secilenUlke = null;
+  let ulkeler = {};
+  let ulkeKodlari = [];
+  let donem = '16';
+  let menuAcik = true;
+  let sesAcik = true;
+  const KAYIT_ADI = 'historycraft-1';
+  const kayitOku = (anahtar) => {
+    try {
+      return JSON.parse(localStorage.getItem(anahtar));
+    } catch {
+      return null;
+    }
+  };
+  const kayitYaz = (anahtar, deger) => {
+    try {
+      deger == null ? localStorage.removeItem(anahtar) : localStorage.setItem(anahtar, JSON.stringify(deger));
+    } catch {}
+  };
   const yeniOyun = (ev) => ({
     surum: 3,
     donem,
@@ -54,96 +54,109 @@
     bitti: false,
   });
   // İki kişilik oyun: oyun nesnesi hep sıradaki oyuncuyu gösterir, öteki oyun.iki.diger içinde bekler. no: 0 ya da 1
-  let oyuncuSayisi = 1,
-    ilkSecilenUlke = null;
+  let oyuncuSayisi = 1;
+  let ilkSecilenUlke = null;
   const OYUNCU_ALANLARI = [
-      'ev',
-      'altin',
-      'sahip',
-      'muttefik',
-      'yol',
-      'fark',
-      'defter',
-      'olay',
-      'sev',
-      'hamle',
-    ],
-    OYUNCU_RENKLERI = ['#25d9c4', '#ff5c8a'];
-  const rakipOyuncu = () => oyun?.iki?.diger,
-    rakibinMi = (c) => !!rakipOyuncu()?.sahip.includes(c),
-    oyuncuAd = (n) => metin('oyuncu', n + 1);
+    'ev',
+    'altin',
+    'sahip',
+    'muttefik',
+    'yol',
+    'fark',
+    'defter',
+    'olay',
+    'sev',
+    'hamle',
+  ];
+  const OYUNCU_RENKLERI = ['#25d9c4', '#ff5c8a'];
+  const rakipOyuncu = () => oyun?.iki?.diger;
+  const rakibinMi = (ulke) => !!rakipOyuncu()?.sahip.includes(ulke);
+  const oyuncuAd = (n) => metin('oyuncu', n + 1);
   function sirayiDegistir() {
-    const d = oyun.iki.diger;
-    oyun.iki.diger = Object.fromEntries(OYUNCU_ALANLARI.map((k) => [k, oyun[k]]));
-    Object.assign(oyun, d);
+    const bekleyen = oyun.iki.diger;
+    oyun.iki.diger = Object.fromEntries(OYUNCU_ALANLARI.map((alan) => [alan, oyun[alan]]));
+    Object.assign(oyun, bekleyen);
     oyun.iki.no ^= 1;
     eskiSayac = null;
   }
-  const hamleEngeli = (k, c) =>
-    rakipOyuncu()?.ev == c
-      ? metin('rakipEv')
-      : rakibinMi(c) && k != 'fetih'
-        ? metin('rakipT')
-        : HAMLELER[k].engel(c);
+  // Osmanlı Devleti'ne ve Osmanlı'yı yöneten oyuncunun topraklarına kimse saldıramaz
+  const OSMANLI = 'OSM';
+  const osmanliTopragiMi = (ulke) =>
+    ulke == OSMANLI ||
+    (oyun.ev == OSMANLI && benimMi(ulke)) ||
+    (rakipOyuncu()?.ev == OSMANLI && rakibinMi(ulke));
+  const fethedilebilirUlkeSayisi = () =>
+    ulkeKodlari.length - (ulkeler[OSMANLI] && oyun && !benimMi(OSMANLI) ? 1 : 0);
+  function hamleEngeli(hamle, ulke) {
+    if (hamle == 'fetih' && osmanliTopragiMi(ulke)) return metin('osmanliyaSaldirilmaz');
+    if (rakipOyuncu()?.ev == ulke) return metin('rakipEv');
+    if (rakibinMi(ulke) && hamle != 'fetih') return metin('rakipT');
+    return HAMLELER[hamle].engel(ulke);
+  }
   // --- Dil
   let dil = kayitOku('historycraft-dil') == 'en' ? 'en' : 'tr';
-  const metin = (k, ...a) => {
-    const v = METIN[dil][k];
-    return typeof v == 'function' ? v(...a) : v;
+  const metin = (anahtar, ...degerler) => {
+    const deger = METIN[dil][anahtar];
+    return typeof deger == 'function' ? deger(...degerler) : deger;
   };
-  const donemMetni = (d) =>
-      dil == 'en'
-        ? {
-            ...DONEM[d],
-            ...DONEM_EN[d],
-            olaylar: DONEM[d].olaylar.map((o, i) => [o[0], ...DONEM_EN[d].olaylar[i]]),
-          }
-        : DONEM[d],
-    suankiDonem = () => donemMetni(oyun ? oyun.donem : donem),
-    soruMetni = (i) => (dil == 'en' ? SORULAR_EN[i] : SORULAR[i]);
+  const donemMetni = (donemKodu) =>
+    dil == 'en'
+      ? {
+          ...DONEM[donemKodu],
+          ...DONEM_EN[donemKodu],
+          olaylar: DONEM[donemKodu].olaylar.map((olay, olayNo) => [
+            olay[0],
+            ...DONEM_EN[donemKodu].olaylar[olayNo],
+          ]),
+        }
+      : DONEM[donemKodu];
+  const suankiDonem = () => donemMetni(oyun ? oyun.donem : donem);
+  const soruMetni = (soruNo) => (dil == 'en' ? SORULAR_EN[soruNo] : SORULAR[soruNo]);
   // Ulaşılan her hedef bir kat büyür; ülke hedefi haritadaki ülke sayısını geçemez
   const hedefSinirlari = () => {
-    const v = oyun?.sev || { ulke: 1, muttefik: 1, altin: 1 };
+    const seviye = oyun?.sev || { ulke: 1, muttefik: 1, altin: 1 };
     return {
-      ulke: Math.min(ulkeKodlari.length, HEDEF_SAYILARI.ulke * v.ulke),
-      muttefik: HEDEF_SAYILARI.muttefik * v.muttefik,
-      altin: HEDEF_SAYILARI.altin * v.altin,
+      ulke: Math.min(fethedilebilirUlkeSayisi(), HEDEF_SAYILARI.ulke * seviye.ulke),
+      muttefik: HEDEF_SAYILARI.muttefik * seviye.muttefik,
+      altin: HEDEF_SAYILARI.altin * seviye.altin,
     };
   };
 
   // Her ülke çifti için oyuna özel, rastgele ama sabit başlangıç ilişkisi (-50..50)
-  function sabitRastgele(s, t = oyun.tohum) {
-    let h = t ^ 0x9e3779b9;
-    for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
-    h ^= h >>> 15;
-    h = Math.imul(h, 0x85ebca6b);
-    h ^= h >>> 13;
-    h = Math.imul(h, 0xc2b2ae35);
-    return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
+  function sabitRastgele(yazi, tohum = oyun.tohum) {
+    let karma = tohum ^ 0x9e3779b9;
+    for (const harf of yazi) karma = Math.imul(karma ^ harf.charCodeAt(0), 0x01000193);
+    karma ^= karma >>> 15;
+    karma = Math.imul(karma, 0x85ebca6b);
+    karma ^= karma >>> 13;
+    karma = Math.imul(karma, 0xc2b2ae35);
+    return ((karma ^ (karma >>> 16)) >>> 0) / 2 ** 32;
   }
   const baslangicIliskisi = (a, b) => {
-    const p = a < b ? a + '-' + b : b + '-' + a;
-    return Math.round((sabitRastgele(p) + sabitRastgele(p + 'x')) * 50 - 50);
+    const cift = a < b ? a + '-' + b : b + '-' + a;
+    return Math.round((sabitRastgele(cift) + sabitRastgele(cift + 'x')) * 50 - 50);
   };
-  const iliski = (c) => sinirla(baslangicIliskisi(oyun.ev, c) + (oyun.fark[c] || 0)),
-    iliskiDegistir = (c, n) => {
-      if (!benimMi(c)) oyun.fark[c] = sinirla(iliski(c) + n) - baslangicIliskisi(oyun.ev, c);
-    };
-  const benimMi = (c) => oyun.sahip.includes(c),
-    muttefikMi = (c) => oyun.muttefik.includes(c),
-    ulkeAdi = (c) => (dil == 'en' ? ulkeler[c].en : ulkeler[c].ad),
-    ulkeTanitimi = (c) => (dil == 'en' ? ulkeler[c].men : ulkeler[c].m);
+  const iliski = (ulke) => sinirla(baslangicIliskisi(oyun.ev, ulke) + (oyun.fark[ulke] || 0));
+  const iliskiDegistir = (ulke, puan) => {
+    if (!benimMi(ulke)) oyun.fark[ulke] = sinirla(iliski(ulke) + puan) - baslangicIliskisi(oyun.ev, ulke);
+  };
+  const benimMi = (ulke) => oyun.sahip.includes(ulke);
+  const muttefikMi = (ulke) => oyun.muttefik.includes(ulke);
+  const ulkeAdi = (ulke) => (dil == 'en' ? ulkeler[ulke].en : ulkeler[ulke].ad);
+  const ulkeTanitimi = (ulke) => (dil == 'en' ? ulkeler[ulke].men : ulkeler[ulke].m);
   window.ad = ulkeAdi; // dil.js'teki metinler ülke adını buradan yazar
-  const komsuMu = (c) => ulkeler[c].k.some(benimMi),
-    fetihBedeli = (c) => Math.round(FETIH_BEDELI[ulkeler[c].g] * (komsuMu(c) ? 1 : 1.5));
+  const komsuMu = (ulke) => ulkeler[ulke].k.some(benimMi);
+  const fetihBedeli = (ulke) => Math.round(FETIH_BEDELI[ulkeler[ulke].g] * (komsuMu(ulke) ? 1 : 1.5));
   const turGeliri = () =>
-    oyun.sahip.reduce((t, c) => t + ulkeGeliri(ulkeler[c].g), 0) +
-    oyun.muttefik.reduce((t, c) => t + muttefikGeliri(ulkeler[c].g), 0) +
+    oyun.sahip.reduce((toplam, ulke) => toplam + ulkeGeliri(ulkeler[ulke].g), 0) +
+    oyun.muttefik.reduce((toplam, ulke) => toplam + muttefikGeliri(ulkeler[ulke].g), 0) +
     Object.entries(oyun.yol).reduce(
-      (t, [c, n]) => t + (benimMi(c) ? 0 : n * ticaretYoluGeliri(ulkeler[c].g)),
+      (toplam, [ulke, yolSayisi]) =>
+        toplam + (benimMi(ulke) ? 0 : yolSayisi * ticaretYoluGeliri(ulkeler[ulke].g)),
       0,
     );
-  const unvan = (v) => metin('unvan')[v <= -60 ? 0 : v <= -20 ? 1 : v < 20 ? 2 : v < 60 ? 3 : 4];
+  const unvan = (puan) =>
+    metin('unvan')[puan <= -60 ? 0 : puan <= -20 ? 1 : puan < 20 ? 2 : puan < 60 ? 3 : 4];
   const DURUM_RENKLERI = [
     [222, 60, 54],
     [240, 140, 80],
@@ -151,29 +164,29 @@
     [128, 200, 110],
     [46, 184, 104],
   ];
-  const durumRengi = (v) => {
-    const t = (sinirla(v) + 100) / 50,
-      i = Math.min(3, t | 0),
-      f = t - i;
-    return `rgb(${DURUM_RENKLERI[i].map((a, j) => Math.round(a + (DURUM_RENKLERI[i + 1][j] - a) * f))})`;
+  const durumRengi = (puan) => {
+    const konum = (sinirla(puan) + 100) / 50;
+    const sira = Math.min(3, konum | 0);
+    const kesir = konum - sira;
+    return `rgb(${DURUM_RENKLERI[sira].map((kanal, kanalNo) => Math.round(kanal + (DURUM_RENKLERI[sira + 1][kanalNo] - kanal) * kesir))})`;
   };
   // İletiler dilden bağımsız saklanır: {n:tur, c:ülke, b:[başarılı mı, eylem], m:[metin anahtarı, ...değerler]}
-  const olayEkle = (o) => {
-    oyun.olay.unshift({ n: oyun.tur, ...o });
+  const olayEkle = (yeniOlay) => {
+    oyun.olay.unshift({ n: oyun.tur, ...yeniOlay });
     oyun.olay.length = Math.min(oyun.olay.length, 12);
   };
-  const iletiMetni = (o) =>
-    typeof o == 'string'
-      ? o
-      : (o.b && suankiDonem()[o.b[0] ? 'iyi' : 'kotu'][o.b[1]]
-          ? suankiDonem()[o.b[0] ? 'iyi' : 'kotu'][o.b[1]] + '. '
-          : '') + metin(...o.m.map((x) => (x == '@para' ? suankiDonem().para : x)));
-  const olayYaz = (o) =>
-    typeof o == 'string'
-      ? o
-      : `${metin('turNo', o.n)}: ${o.c && ulkeler[o.c] ? ulkeAdi(o.c) + ': ' : ''}${iletiMetni(o)}`;
-  const kucukHarf = (s) => s.toLocaleLowerCase(dil),
-    sayi = (x, n = 2) => (Number.isFinite(x) ? x.toFixed(n).replace('.', dil == 'tr' ? ',' : '.') : '-');
+  const iletiMetni = (ileti) =>
+    typeof ileti == 'string'
+      ? ileti
+      : (ileti.b && suankiDonem()[ileti.b[0] ? 'iyi' : 'kotu'][ileti.b[1]]
+          ? suankiDonem()[ileti.b[0] ? 'iyi' : 'kotu'][ileti.b[1]] + '. '
+          : '') + metin(...ileti.m.map((x) => (x == '@para' ? suankiDonem().para : x)));
+  const olayYaz = (kayit) =>
+    typeof kayit == 'string'
+      ? kayit
+      : `${metin('turNo', kayit.n)}: ${kayit.c && ulkeler[kayit.c] ? ulkeAdi(kayit.c) + ': ' : ''}${iletiMetni(kayit)}`;
+  const kucukHarf = (s) => s.toLocaleLowerCase(dil);
+  const sayi = (x, n = 2) => (Number.isFinite(x) ? x.toFixed(n).replace('.', dil == 'tr' ? ',' : '.') : '-');
 
   // --- Eylemler. PARA iletide para biriminin yerini tutar, dile göre yazılırken konur
   const PARA_BIRIMI = { toString: () => suankiDonem().para, toJSON: () => '@para' };
@@ -185,24 +198,24 @@
         '<path d="M4 29h36l-6 9H11z" fill="#b5673a"/><path d="M4 29h36l-1.5 2.5H6z" fill="#e0925c"/><path d="M21 4h2v25h-2z" fill="#e8d6b0"/><path d="M23 6c11 3 13 12 13 19H23z" fill="#eef3fc"/><path d="M21 9C12 12 9 18 9 25h12z" fill="#ff8166"/>',
       ),
       bedel: () => 0,
-      bilgi: (c) =>
+      bilgi: (ulke) =>
         metin(
           'ticaretB',
-          ticaretKazanci(ulkeler[c].g),
+          ticaretKazanci(ulkeler[ulke].g),
           suankiDonem().para,
-          (oyun.yol[c] || 0) < 3 ? ticaretYoluGeliri(ulkeler[c].g) : 0,
+          (oyun.yol[ulke] || 0) < 3 ? ticaretYoluGeliri(ulkeler[ulke].g) : 0,
           10,
         ),
-      engel: (c) => (iliski(c) <= -60 ? metin('ticaretE') : ''),
-      iyi: (c) => {
-        const n = ticaretKazanci(ulkeler[c].g);
-        oyun.altin += n;
-        oyun.yol[c] = Math.min(3, (oyun.yol[c] || 0) + 1);
-        iliskiDegistir(c, 10);
-        return ['ticaretI', n, PARA_BIRIMI];
+      engel: (ulke) => (iliski(ulke) <= -60 ? metin('ticaretE') : ''),
+      iyi: (ulke) => {
+        const miktar = ticaretKazanci(ulkeler[ulke].g);
+        oyun.altin += miktar;
+        oyun.yol[ulke] = Math.min(3, (oyun.yol[ulke] || 0) + 1);
+        iliskiDegistir(ulke, 10);
+        return ['ticaretI', miktar, PARA_BIRIMI];
       },
-      kotu: (c) => {
-        iliskiDegistir(c, -5);
+      kotu: (ulke) => {
+        iliskiDegistir(ulke, -5);
         return ['dustu', 5];
       },
     },
@@ -213,13 +226,13 @@
       ),
       bedel: () => ELCI_BEDELI,
       bilgi: () => metin('elciB'),
-      engel: (c) => (iliski(c) >= 100 ? metin('elciE') : ''),
-      iyi: (c) => {
-        iliskiDegistir(c, 25);
+      engel: (ulke) => (iliski(ulke) >= 100 ? metin('elciE') : ''),
+      iyi: (ulke) => {
+        iliskiDegistir(ulke, 25);
         return ['elciI'];
       },
-      kotu: (c) => {
-        iliskiDegistir(c, -5);
+      kotu: (ulke) => {
+        iliskiDegistir(ulke, -5);
         return ['dustu', 5];
       },
     },
@@ -229,15 +242,16 @@
         '<path d="M8 4v37M36 4v37" stroke="#e8d6b0" stroke-width="2.6"/><path d="M9 6h15l-4 6 4 6H9z" fill="#25d9c4"/><path d="M35 17H20l4 6-4 6h15z" fill="#ffd98a"/>',
       ),
       bedel: () => 0,
-      bilgi: (c) => metin('ittifakB', muttefikGeliri(ulkeler[c].g), suankiDonem().para),
-      engel: (c) => (muttefikMi(c) ? metin('zatenM') : iliski(c) < 50 ? metin('durum50', iliski(c)) : ''),
-      iyi: (c) => {
-        oyun.muttefik.push(c);
-        iliskiDegistir(c, Math.max(0, 80 - iliski(c)));
+      bilgi: (ulke) => metin('ittifakB', muttefikGeliri(ulkeler[ulke].g), suankiDonem().para),
+      engel: (ulke) =>
+        muttefikMi(ulke) ? metin('zatenM') : iliski(ulke) < 50 ? metin('durum50', iliski(ulke)) : '',
+      iyi: (ulke) => {
+        oyun.muttefik.push(ulke);
+        iliskiDegistir(ulke, Math.max(0, 80 - iliski(ulke)));
         return ['ittifakI'];
       },
-      kotu: (c) => {
-        iliskiDegistir(c, -10);
+      kotu: (ulke) => {
+        iliskiDegistir(ulke, -10);
         return ['dustu', 10];
       },
     },
@@ -247,27 +261,32 @@
         '<path d="m6 4 24 24-3 3L4 8zM38 4 14 28l3 3L40 8z" fill="#d8e4f7"/><path d="m23 34 10-10 2.4 2.4-4 4 8 8-3 3-8-8-3 3zM21 34 11 24l-2.4 2.4 4 4-8 8 3 3 8-8 3 3z" fill="#ff8166"/>',
       ),
       bedel: fetihBedeli,
-      bilgi: (c) => metin('fetihB', komsuMu(c)),
-      engel: (c) =>
-        muttefikMi(c) ? metin('seninM') : oyun.donem == 'bugun' && iliski(c) < 0 ? metin('oylama') : '',
-      iyi: (c) => {
-        const yakin = (x) => baslangicIliskisi(c, x) >= 30;
+      bilgi: (ulke) => metin('fetihB', komsuMu(ulke)),
+      engel: (ulke) =>
+        muttefikMi(ulke) ? metin('seninM') : oyun.donem == 'bugun' && iliski(ulke) < 0 ? metin('oylama') : '',
+      iyi: (ulke) => {
+        const yakin = (digerUlke) => baslangicIliskisi(ulke, digerUlke) >= 30;
         ulkeKodlari
-          .filter((x) => x != c && !benimMi(x) && (yakin(x) || ulkeler[c].k.includes(x)))
-          .forEach((x) => iliskiDegistir(x, yakin(x) ? -15 : -8));
-        oyun.sahip.push(c);
-        const r = rakipOyuncu();
-        if (r) {
-          r.sahip = r.sahip.filter((x) => x != c);
-          r.muttefik = r.muttefik.filter((x) => x != c);
-          delete r.yol[c];
+          .filter(
+            (digerUlke) =>
+              digerUlke != ulke &&
+              !benimMi(digerUlke) &&
+              (yakin(digerUlke) || ulkeler[ulke].k.includes(digerUlke)),
+          )
+          .forEach((digerUlke) => iliskiDegistir(digerUlke, yakin(digerUlke) ? -15 : -8));
+        oyun.sahip.push(ulke);
+        const rakip = rakipOyuncu();
+        if (rakip) {
+          rakip.sahip = rakip.sahip.filter((digerUlke) => digerUlke != ulke);
+          rakip.muttefik = rakip.muttefik.filter((digerUlke) => digerUlke != ulke);
+          delete rakip.yol[ulke];
         }
-        const g = oyun.muttefik.filter((x) => x != c && iliski(x) < 50);
-        oyun.muttefik = oyun.muttefik.filter((x) => x != c && iliski(x) >= 50);
-        return ['fetihI', c, g];
+        const ayrilanlar = oyun.muttefik.filter((digerUlke) => digerUlke != ulke && iliski(digerUlke) < 50);
+        oyun.muttefik = oyun.muttefik.filter((digerUlke) => digerUlke != ulke && iliski(digerUlke) >= 50);
+        return ['fetihI', ulke, ayrilanlar];
       },
-      kotu: (c) => {
-        iliskiDegistir(c, -30);
+      kotu: (ulke) => {
+        iliskiDegistir(ulke, -30);
         return ['dustu', 30];
       },
     },
@@ -276,17 +295,17 @@
       simge: simgeCiz(
         '<path d="M22 3 6 9v12c0 10 8 16 16 20 8-4 16-10 16-20V9z" fill="#d8e4f7"/><path d="M22 7v29c-6-3-12-8-12-15v-9z" fill="#ff8166"/>',
       ),
-      iyi: (c, h) => ['gecti', h],
-      kotu: (c, h) => {
-        if (h == oyun.ev) {
-          const n = Math.round(oyun.altin * 0.25);
-          oyun.altin -= n;
-          return ['yitirdin', n, PARA_BIRIMI];
+      iyi: (ulke, savunulan) => ['gecti', savunulan],
+      kotu: (ulke, savunulan) => {
+        if (savunulan == oyun.ev) {
+          const miktar = Math.round(oyun.altin * 0.25);
+          oyun.altin -= miktar;
+          return ['yitirdin', miktar, PARA_BIRIMI];
         }
-        oyun.sahip = oyun.sahip.filter((x) => x != h);
-        oyun.fark[h] = 0;
-        delete oyun.yol[h];
-        return ['cikti', h];
+        oyun.sahip = oyun.sahip.filter((digerUlke) => digerUlke != savunulan);
+        oyun.fark[savunulan] = 0;
+        delete oyun.yol[savunulan];
+        return ['cikti', savunulan];
       },
     },
     donem: {
@@ -295,14 +314,14 @@
         '<path d="M10 4h24M10 40h24" stroke="#e8d6b0" stroke-width="3.4" stroke-linecap="round"/><path d="M13 6h18c0 9-7 11-7 16s7 7 7 16H13c0-9 7-11 7-16s-7-7-7-16z" fill="#d8e4f7"/><path d="M16 11h12c-1 5-5 6-6 10-1-4-5-5-6-10zM15 36c1-5 5-6 7-9 2 3 6 4 7 9z" fill="#ff8166"/>',
       ),
       iyi: () => {
-        const n = 40 + oyun.tur * 6;
-        oyun.altin += n;
-        return ['olayI', n, PARA_BIRIMI];
+        const miktar = 40 + oyun.tur * 6;
+        oyun.altin += miktar;
+        return ['olayI', miktar, PARA_BIRIMI];
       },
       kotu: () => {
-        const n = Math.round(oyun.altin * 0.15);
-        oyun.altin -= n;
-        return ['olayK', n, PARA_BIRIMI];
+        const miktar = Math.round(oyun.altin * 0.15);
+        oyun.altin -= miktar;
+        return ['olayK', miktar, PARA_BIRIMI];
       },
     },
   };
@@ -345,111 +364,139 @@
   const hamleSimgesi = (t) => DONEM_SIMGELERI[oyun.donem]?.[t] || HAMLELER[t].simge;
 
   // --- Soru seçimi
-  const ulkeEtiketleri = (c) => ulkeler[c].u || [c];
-  const donemeUygunMu = (q) => {
-    const [a, b] = suankiDonem().pencere;
-    return q.t != null && q.t >= a && q.t <= b;
+  const ulkeEtiketleri = (ulke) => ulkeler[ulke].u || [ulke];
+  const donemeUygunMu = (soru) => {
+    const [ilkYil, sonYil] = suankiDonem().pencere;
+    return soru.t != null && soru.t >= ilkYil && soru.t <= sonYil;
   };
   // Önce dönem, sonra hedef ülke gelir. Dönemden sonraki yıllar hiç sorulmaz.
   // Sorulan soru, o döneme uygun bütün sorular bitmeden yeniden gelmez (oyunlar arasında da). Bitince en eski sorulanlara dönülür.
   const SORULANLAR_KAYDI = 'historycraft-soruldu';
   let sorulanlar = kayitOku(SORULANLAR_KAYDI);
   if (!Array.isArray(sorulanlar)) sorulanlar = [];
-  const sorulduIsaretle = (i) => {
-    sorulanlar = sorulanlar.filter((x) => x != i);
-    sorulanlar.push(i);
+  const sorulduIsaretle = (soruNo) => {
+    sorulanlar = sorulanlar.filter((no) => no != soruNo);
+    sorulanlar.push(soruNo);
   };
-  function soruSec(c, z) {
-    const son = suankiDonem().pencere[1],
-      uygun = (i) => !(SORULAR[i]?.t > son),
-      gor = new Set(sorulanlar);
-    let l = SORULAR.map((q, i) => i).filter((i) => uygun(i) && !gor.has(i));
-    if (!l.length) l = sorulanlar.filter((i) => SORULAR[i] && uygun(i)).slice(0, 20);
-    const E1 = ulkeEtiketleri(c),
-      B = new Set(E1.map((m) => HARITA.bugun?.ulke[m]?.b).filter(Boolean));
-    let en = -1e9,
-      sc = l[0];
-    l.forEach((i) => {
-      const q = SORULAR[i];
-      let p = donemeUygunMu(q) ? 90 : 0;
-      p += q.u.some((u) => E1.includes(u)) ? 70 : q.u.some((u) => B.has(HARITA.bugun?.ulke[u]?.b)) ? 24 : 0;
-      p -= 14 * Math.abs(q.z - z);
-      p += sabitRastgele(i + 's' + sorulanlar.length) * 14;
-      if (p > en) {
-        en = p;
-        sc = i;
+  function soruSec(ulke, zorluk) {
+    const sonYil = suankiDonem().pencere[1];
+    const uygun = (soruNo) => !(SORULAR[soruNo]?.t > sonYil);
+    const gorulenler = new Set(sorulanlar);
+    let adaylar = SORULAR.map((soru, soruNo) => soruNo).filter(
+      (soruNo) => uygun(soruNo) && !gorulenler.has(soruNo),
+    );
+    if (!adaylar.length)
+      adaylar = sorulanlar.filter((soruNo) => SORULAR[soruNo] && uygun(soruNo)).slice(0, 20);
+    const ulkeKodlariBugun = ulkeEtiketleri(ulke);
+    const bolgeler = new Set(ulkeKodlariBugun.map((kod) => HARITA.bugun?.ulke[kod]?.b).filter(Boolean));
+    let enYuksekPuan = -1e9;
+    let secilen = adaylar[0];
+    adaylar.forEach((soruNo) => {
+      const soru = SORULAR[soruNo];
+      let puan = donemeUygunMu(soru) ? 90 : 0;
+      puan += soru.u.some((soruUlkesi) => ulkeKodlariBugun.includes(soruUlkesi))
+        ? 70
+        : soru.u.some((soruUlkesi) => bolgeler.has(HARITA.bugun?.ulke[soruUlkesi]?.b))
+          ? 24
+          : 0;
+      puan -= 14 * Math.abs(soru.z - zorluk);
+      puan += sabitRastgele(soruNo + 's' + sorulanlar.length) * 14;
+      if (puan > enYuksekPuan) {
+        enYuksekPuan = puan;
+        secilen = soruNo;
       }
     });
-    sorulduIsaretle(sc);
+    sorulduIsaretle(secilen);
     kayitYaz(SORULANLAR_KAYDI, sorulanlar);
-    return sc;
+    return secilen;
   }
   const siklariKaristir = () => {
-    const a = [0, 1, 2, 3];
-    for (let k = 3; k; k--) {
-      const j = (Math.random() * (k + 1)) | 0;
-      [a[k], a[j]] = [a[j], a[k]];
+    const sira = [0, 1, 2, 3];
+    for (let son = 3; son; son--) {
+      const rastgele = (Math.random() * (son + 1)) | 0;
+      [sira[son], sira[rastgele]] = [sira[rastgele], sira[son]];
     }
-    return a;
+    return sira;
   };
-  function soruSor(tip, c, h) {
-    oyun.q = { tip, c, h, i: soruSec(c, HAMLELER[tip].z), sira: siklariKaristir(), cevap: null, metin: '' };
+  function soruSor(tip, ulke, savunulan) {
+    oyun.q = {
+      tip,
+      c: ulke,
+      h: savunulan,
+      i: soruSec(ulke, HAMLELER[tip].z),
+      sira: siklariKaristir(),
+      cevap: null,
+      metin: '',
+    };
     ekraniCiz();
   }
-  function hamleYap(tip, c) {
-    const e = HAMLELER[tip],
-      b = e.bedel(c);
-    if (oyun.q || oyun.bitti || oyun.hamle < 1 || oyun.altin < b || hamleEngeli(tip, c) || benimMi(c)) return;
-    oyun.altin -= b;
+  function hamleYap(tip, ulke) {
+    const hamle = HAMLELER[tip];
+    const bedel = hamle.bedel(ulke);
+    if (
+      oyun.q ||
+      oyun.bitti ||
+      oyun.hamle < 1 ||
+      oyun.altin < bedel ||
+      hamleEngeli(tip, ulke) ||
+      benimMi(ulke)
+    )
+      return;
+    oyun.altin -= bedel;
     oyun.hamle--;
-    soruSor(tip, c);
+    soruSor(tip, ulke);
   }
-  function cevapla(k) {
-    const q = oyun.q;
-    if (!q || q.cevap != null) return;
-    q.cevap = k;
-    const ok = k == 0;
-    if (!ok) q.son = Date.now() + BEKLEME_SURESI * 1000;
-    oyun.defter.push({ i: q.i, ok });
-    sesCal(ok);
-    q.metin = { b: [ok, q.tip], m: HAMLELER[q.tip][ok ? 'iyi' : 'kotu'](q.c, q.h) };
-    if (ok && q.tip == 'fetih') secilenUlke = oyun.ev;
-    olayEkle({ ...q.metin, ...(q.tip == 'savunma' || q.tip == 'donem' ? {} : { c: q.c }) });
+  function cevapla(secilenSik) {
+    const soru = oyun.q;
+    if (!soru || soru.cevap != null) return;
+    soru.cevap = secilenSik;
+    const dogruMu = secilenSik == 0;
+    if (!dogruMu) soru.son = Date.now() + BEKLEME_SURESI * 1000;
+    oyun.defter.push({ i: soru.i, ok: dogruMu });
+    sesCal(dogruMu);
+    soru.metin = { b: [dogruMu, soru.tip], m: HAMLELER[soru.tip][dogruMu ? 'iyi' : 'kotu'](soru.c, soru.h) };
+    if (dogruMu && soru.tip == 'fetih') secilenUlke = oyun.ev;
+    olayEkle({ ...soru.metin, ...(soru.tip == 'savunma' || soru.tip == 'donem' ? {} : { c: soru.c }) });
     ekraniCiz();
   }
-  const kalanSaniye = (q) =>
-    Math.max(0, Math.min(BEKLEME_SURESI, Math.ceil(((q?.son || 0) - Date.now()) / 1000)));
+  const kalanSaniye = (soru) =>
+    Math.max(0, Math.min(BEKLEME_SURESI, Math.ceil(((soru?.son || 0) - Date.now()) / 1000)));
   function devamEt() {
     if (!oyun?.q || kalanSaniye(oyun.q)) return;
-    const { tip: x, c, h, cevap } = oyun.q,
-      ok = cevap == 0,
-      son = () => Kure.parla(x == 'savunma' ? h : c, ok ? (x == 'fetih' ? 'fetih' : 'iyi') : 'kotu');
+    const { tip: hamleTuru, c: ulke, h: savunulan, cevap } = oyun.q;
+    const dogruMu = cevap == 0;
+    const sonucuGoster = () =>
+      Kure.parla(
+        hamleTuru == 'savunma' ? savunulan : ulke,
+        dogruMu ? (hamleTuru == 'fetih' ? 'fetih' : 'iyi') : 'kotu',
+      );
     oyun.q = null;
-    if (x == 'savunma' || x == 'donem') {
+    if (hamleTuru == 'savunma' || hamleTuru == 'donem') {
       sonrakiTur();
-      if (x == 'savunma' && oyun) son();
+      if (hamleTuru == 'savunma' && oyun) sonucuGoster();
     } else {
-      const son1 = hedefKontrol();
+      const oyunBitti = hedefKontrol();
       ekraniCiz();
-      if (!son1) ok && x != 'fetih' ? Kure.gonder(oyun.ev, c, son) : son();
+      if (!oyunBitti)
+        dogruMu && hamleTuru != 'fetih' ? Kure.gonder(oyun.ev, ulke, sonucuGoster) : sonucuGoster();
     }
   }
   function turBitir() {
     if (oyun.q || oyun.bitti) return;
-    const g = turGeliri();
-    oyun.altin += g;
-    olayEkle({ m: ['gelir', g, PARA_BIRIMI] });
+    const gelir = turGeliri();
+    oyun.altin += gelir;
+    olayEkle({ m: ['gelir', gelir, PARA_BIRIMI] });
     if (oyun.tur % 3 == 0 && oyun.tur / 3 <= suankiDonem().olaylar.length) {
       oyun.olayNo = oyun.tur / 3;
       return soruSor('donem', oyun.ev);
     }
-    const T = ulkeKodlari
-      .filter((c) => !benimMi(c) && !rakibinMi(c) && iliski(c) <= -50)
-      .map((c) => [c, ulkeler[c].k.filter(benimMi)])
-      .filter((x) => x[1].length);
-    if (T.length && Math.random() < 0.3 + Math.min(0.3, T.length * 0.05)) {
-      const [c, h] = T[(Math.random() * T.length) | 0];
-      return soruSor('savunma', c, h.find((x) => x != oyun.ev) || h[0]);
+    const tehditler = ulkeKodlari
+      .filter((ulke) => !benimMi(ulke) && !rakibinMi(ulke) && iliski(ulke) <= -50)
+      .map((ulke) => [ulke, ulkeler[ulke].k.filter((toprak) => benimMi(toprak) && !osmanliTopragiMi(toprak))])
+      .filter(([, topraklar]) => topraklar.length);
+    if (tehditler.length && Math.random() < 0.3 + Math.min(0.3, tehditler.length * 0.05)) {
+      const [ulke, hedefTopraklar] = tehditler[(Math.random() * tehditler.length) | 0];
+      return soruSor('savunma', ulke, hedefTopraklar.find((toprak) => toprak != oyun.ev) || hedefTopraklar[0]);
     }
     sonrakiTur();
   }
@@ -480,55 +527,55 @@
     ekraniCiz();
     sonEkran();
   }
-  const hedefAd = (k) =>
-    k == 'ulke'
+  const hedefAd = (hedef) =>
+    hedef == 'ulke'
       ? oyun.donem == 'bugun'
         ? metin('birlikci')
         : metin('fatih')
-      : k == 'muttefik'
+      : hedef == 'muttefik'
         ? metin('elciU')
         : metin('tuccar');
-  const hedefYazi = (k) =>
-    `${hedefSinirlari()[k]} ${k == 'ulke' ? metin('hU') : k == 'muttefik' ? metin('hM') : metin('hA', suankiDonem().para)}`;
+  const hedefYazi = (hedef) =>
+    `${hedefSinirlari()[hedef]} ${hedef == 'ulke' ? metin('hU') : hedef == 'muttefik' ? metin('hM') : metin('hA', suankiDonem().para)}`;
   function hedefKontrol() {
     oyun.sev ??= { ulke: 1, muttefik: 1, altin: 1 };
-    if (oyun.sahip.length >= ulkeKodlari.length) return setTimeout(oyunuBitir);
-    const h = hedefSinirlari(),
-      v = { ulke: oyun.sahip.length, muttefik: oyun.muttefik.length, altin: oyun.altin },
-      k = Object.keys(v).find((x) => v[x] >= h[x]);
-    if (!k) return;
+    if (oyun.sahip.length >= fethedilebilirUlkeSayisi()) return setTimeout(oyunuBitir);
+    const sinirlar = hedefSinirlari();
+    const durum = { ulke: oyun.sahip.length, muttefik: oyun.muttefik.length, altin: oyun.altin };
+    const ulasilan = Object.keys(durum).find((hedef) => durum[hedef] >= sinirlar[hedef]);
+    if (!ulasilan) return;
     if (oyun.iki) {
       oyun.kazanan = oyun.iki.no;
       oyun.bitti = true;
       setTimeout(sonEkran, azHareket ? 0 : 600);
       return true;
     }
-    oyun.sev[k]++;
+    oyun.sev[ulasilan]++;
     setTimeout(() =>
       pencereAc(
-        metin('basari')[k == 'ulke' && oyun.donem == 'bugun' ? 'birlik' : k],
-        `${konfeti()}<p>${metin('basariM', oyun.ev, oyun.tur)}</p><p><b>${metin('yeniHedef', hedefYazi(k))}</b></p><div class="sat"><button class="ana" data-kapat>${metin('oynaDevam')}</button></div>`,
+        metin('basari')[ulasilan == 'ulke' && oyun.donem == 'bugun' ? 'birlik' : ulasilan],
+        `${konfeti()}<p>${metin('basariM', oyun.ev, oyun.tur)}</p><p><b>${metin('yeniHedef', hedefYazi(ulasilan))}</b></p><div class="sat"><button class="ana" data-kapat>${metin('oynaDevam')}</button></div>`,
       ),
     );
   }
 
   // --- Ses
   let sesBaglami;
-  function sesCal(ok) {
+  function sesCal(dogruMu) {
     if (!sesAcik) return;
     try {
       sesBaglami ??= new AudioContext();
-      (ok ? [523, 659, 784] : [311, 247]).forEach((f, i) => {
-        const o = sesBaglami.createOscillator(),
-          g = sesBaglami.createGain(),
-          t = sesBaglami.currentTime + i * 0.11;
-        o.type = 'triangle';
-        o.frequency.value = f;
-        g.gain.setValueAtTime(0.12, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-        o.connect(g).connect(sesBaglami.destination);
-        o.start(t);
-        o.stop(t + 0.3);
+      (dogruMu ? [523, 659, 784] : [311, 247]).forEach((frekans, sira) => {
+        const osilator = sesBaglami.createOscillator();
+        const sesDuzeyi = sesBaglami.createGain();
+        const zaman = sesBaglami.currentTime + sira * 0.11;
+        osilator.type = 'triangle';
+        osilator.frequency.value = frekans;
+        sesDuzeyi.gain.setValueAtTime(0.12, zaman);
+        sesDuzeyi.gain.exponentialRampToValueAtTime(0.001, zaman + 0.28);
+        osilator.connect(sesDuzeyi).connect(sesBaglami.destination);
+        osilator.start(zaman);
+        osilator.stop(zaman + 0.3);
       });
     } catch {}
   }
@@ -538,22 +585,22 @@
     oge('sesAc').setAttribute('aria-pressed', sesAcik);
   };
   // Sesli okuma: hazır ses kayıtları (ses/). Kayıt yüklenemezse tarayıcının kendi sesi okur.
-  const okuyucu = typeof speechSynthesis != 'undefined',
-    oynatici = new Audio(),
-    sesPaketleri = new Map();
+  const okuyucu = typeof speechSynthesis != 'undefined';
+  const oynatici = new Audio();
+  const sesPaketleri = new Map();
   let calanDugme = null;
   const sesPaketiGetir = (ad) => {
     if (!sesPaketleri.has(ad)) {
-      const s = fetch(`ses/${ad}.mp3`).then((r) => {
-        if (!r.ok) throw 0;
-        return r.arrayBuffer();
+      const istek = fetch(`ses/${ad}.mp3`).then((yanit) => {
+        if (!yanit.ok) throw 0;
+        return yanit.arrayBuffer();
       });
-      s.catch(() => sesPaketleri.delete(ad));
-      sesPaketleri.set(ad, s);
+      istek.catch(() => sesPaketleri.delete(ad));
+      sesPaketleri.set(ad, istek);
     }
     return sesPaketleri.get(ad);
   };
-  const sesAdi = (i) => `${dil}-${(i / 10) | 0}`;
+  const sesAdi = (soruNo) => `${dil}-${(soruNo / 10) | 0}`;
   function sesiDurdur() {
     oynatici.pause();
     if (okuyucu) speechSynthesis.cancel();
@@ -562,174 +609,181 @@
       calanDugme = null;
     }
   }
-  function tarayiciOku(m) {
+  function tarayiciOku(okunacak) {
     if (!okuyucu) return sesiDurdur();
-    const u = new SpeechSynthesisUtterance(m),
-      v = speechSynthesis.getVoices().filter((v) => v.lang.startsWith(dil));
-    u.lang = dil == 'en' ? 'en-GB' : 'tr-TR';
-    u.voice = v.find((v) => /natural|online|google|enhanced|premium/i.test(v.name)) || v[0] || null;
-    u.rate = 0.96;
-    u.onend = sesiDurdur;
-    speechSynthesis.speak(u);
+    const konusma = new SpeechSynthesisUtterance(okunacak);
+    const sesler = speechSynthesis.getVoices().filter((sesler) => sesler.lang.startsWith(dil));
+    konusma.lang = dil == 'en' ? 'en-GB' : 'tr-TR';
+    konusma.voice =
+      sesler.find((sesler) => /natural|online|google|enhanced|premium/i.test(sesler.name)) ||
+      sesler[0] ||
+      null;
+    konusma.rate = 0.96;
+    konusma.onend = sesiDurdur;
+    speechSynthesis.speak(konusma);
   }
   // ne: 'soru' (soru ve ekrandaki sırayla şıklar) ya da 'ders' (doğru yanıt ve konu anlatımı)
-  async function seslendir(b, ne) {
-    if (calanDugme == b) return sesiDurdur();
+  async function seslendir(dugme, ne) {
+    if (calanDugme == dugme) return sesiDurdur();
     sesiDurdur();
-    const { i, sira } = oyun.q,
-      d = dil,
-      x = soruMetni(i);
-    calanDugme = b;
-    b.dataset.ad = b.textContent;
-    b.textContent = metin('durdur');
+    const { i: soruNo, sira } = oyun.q;
+    const seciliDil = dil;
+    const soru = soruMetni(soruNo);
+    calanDugme = dugme;
+    dugme.dataset.ad = dugme.textContent;
+    dugme.textContent = metin('durdur');
     try {
-      const [ana, harf] = await Promise.all([sesPaketiGetir(sesAdi(i)), sesPaketiGetir(d + '-harf')]);
-      if (calanDugme != b) return;
-      const u = SES[d][i],
-        H = SES[d].harf,
-        kes = (p, a, n) => p.slice(a, a + n),
-        yer = (k) => u.slice(1, 1 + k).reduce((a, c) => a + c, u[0]),
-        al1 = (k) => kes(ana, yer(k), u[1 + k]);
-      const l =
+      const [ana, harf] = await Promise.all([
+        sesPaketiGetir(sesAdi(soruNo)),
+        sesPaketiGetir(seciliDil + '-harf'),
+      ]);
+      if (calanDugme != dugme) return;
+      const uzunluklar = SES[seciliDil][soruNo];
+      const harfUzunluklari = SES[seciliDil].harf;
+      const kes = (kaynak, toplam, sikSirasi) => kaynak.slice(toplam, toplam + sikSirasi);
+      const yer = (no) =>
+        uzunluklar.slice(1, 1 + no).reduce((toplam, uzunluk) => toplam + uzunluk, uzunluklar[0]);
+      const parcaAl = (no) => kes(ana, yer(no), uzunluklar[1 + no]);
+      const parcalar =
         ne == 'ders'
-          ? [al1(5)]
+          ? [parcaAl(5)]
           : [
-              al1(0),
-              ...sira.flatMap((k, n) => [
+              parcaAl(0),
+              ...sira.flatMap((no, sikSirasi) => [
                 kes(
                   harf,
-                  H.slice(0, n).reduce((a, c) => a + c, 0),
-                  H[n],
+                  harfUzunluklari.slice(0, sikSirasi).reduce((toplam, uzunluk) => toplam + uzunluk, 0),
+                  harfUzunluklari[sikSirasi],
                 ),
-                al1(1 + k),
+                parcaAl(1 + no),
               ]),
             ];
       if (oynatici.src) URL.revokeObjectURL(oynatici.src);
-      oynatici.src = URL.createObjectURL(new Blob(l, { type: 'audio/mpeg' }));
+      oynatici.src = URL.createObjectURL(new Blob(parcalar, { type: 'audio/mpeg' }));
       oynatici.onended = sesiDurdur;
       await oynatici.play();
-    } catch (e) {
-      if (calanDugme == b && e?.name != 'AbortError')
+    } catch (hata) {
+      if (calanDugme == dugme && hata?.name != 'AbortError')
         tarayiciOku(
           ne == 'ders'
-            ? `${metin('dogrusu')} ${x.y[0]}. ${ANLATIM[i][d]} ${x.a}`
-            : `${x.s} ${sira.map((k, n) => `${'ABCD'[n]}. ${x.y[k]}`).join('. ')}`,
+            ? `${metin('dogrusu')} ${soru.y[0]}. ${ANLATIM[soruNo][seciliDil]} ${soru.a}`
+            : `${soru.s} ${sira.map((no, sikSirasi) => `${'ABCD'[sikSirasi]}. ${soru.y[no]}`).join('. ')}`,
         );
     }
   }
 
   // --- Çizim
-  const durumCubugu = (v) =>
-    `<div class="cubuk" role="meter" aria-label="${metin('durum')}" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${v}"><i style="width:${Math.max(5, (v + 100) / 2)}%;background:${durumRengi(v)}"></i></div>`;
-  const gucAdi = (c) => metin('guc')[ulkeler[c].g];
-  const ulkeKunyesi = (c) =>
-    `${ulkeler[c].b ? (dil == 'en' ? BOLGE_EN[ulkeler[c].b] : ulkeler[c].b) + ', ' + kucukHarf(gucAdi(c)) : gucAdi(c)}, ${ulkeler[c].d ? metin('ada') : metin('komsu', ulkeler[c].k.length)}`;
+  const durumCubugu = (puan) =>
+    `<div class="cubuk" role="meter" aria-label="${metin('durum')}" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${puan}"><i style="width:${Math.max(5, (puan + 100) / 2)}%;background:${durumRengi(puan)}"></i></div>`;
+  const gucAdi = (ulke) => metin('guc')[ulkeler[ulke].g];
+  const ulkeKunyesi = (ulke) =>
+    `${ulkeler[ulke].b ? (dil == 'en' ? BOLGE_EN[ulkeler[ulke].b] : ulkeler[ulke].b) + ', ' + kucukHarf(gucAdi(ulke)) : gucAdi(ulke)}, ${ulkeler[ulke].d ? metin('ada') : metin('komsu', ulkeler[ulke].k.length)}`;
   function hedefler() {
-    const h = hedefSinirlari();
+    const sinirlar = hedefSinirlari();
     return [
       ['ulke', oyun.sahip.length],
       ['muttefik', oyun.muttefik.length],
       ['altin', oyun.altin],
     ]
       .map(
-        ([k, n]) =>
-          `<div class="hedef"><span><b>${hedefAd(k)}:</b> ${hedefYazi(k)}</span><b>${n}</b><div class="cubuk"><i style="width:${Math.min(100, (n / h[k]) * 100)}%"></i></div></div>`,
+        ([hedef, miktar]) =>
+          `<div class="hedef"><span><b>${hedefAd(hedef)}:</b> ${hedefYazi(hedef)}</span><b>${miktar}</b><div class="cubuk"><i style="width:${Math.min(100, (miktar / sinirlar[hedef]) * 100)}%"></i></div></div>`,
       )
       .join('');
   }
-  const ulkeArmasi = (c) =>
-    `<svg class="arma" viewBox="0 0 48 56" aria-hidden="true"><path d="M3 4c14 3 28 3 42 0v24c0 13-9 21-21 26C12 49 3 41 3 28z" fill="${Kure.renk(c)}" stroke="#fff" stroke-width="2.5"/><path d="M24 5.5V53C13 48 4.500 40 4.500 28V5.300c7 1 13 1 19.500.2z" fill="#000" opacity=".16"/><text x="24" y="37" text-anchor="middle">${ulkeAdi(c)[0]}</text></svg>`;
-  const panelBasligi = (c, alt) =>
-    `<div class="bas" style="--u:${Kure.renk(c)}">${ulkeArmasi(c)}<div><h2>${ulkeAdi(c)}</h2><p class="alt">${alt}</p></div></div>`;
+  const ulkeArmasi = (ulke) =>
+    `<svg class="arma" viewBox="0 0 48 56" aria-hidden="true"><path d="M3 4c14 3 28 3 42 0v24c0 13-9 21-21 26C12 49 3 41 3 28z" fill="${Kure.renk(ulke)}" stroke="#fff" stroke-width="2.5"/><path d="M24 5.5V53C13 48 4.500 40 4.500 28V5.300c7 1 13 1 19.500.2z" fill="#000" opacity=".16"/><text x="24" y="37" text-anchor="middle">${ulkeAdi(ulke)[0]}</text></svg>`;
+  const panelBasligi = (ulke, alt) =>
+    `<div class="bas" style="--u:${Kure.renk(ulke)}">${ulkeArmasi(ulke)}<div><h2>${ulkeAdi(ulke)}</h2><p class="alt">${alt}</p></div></div>`;
   // Çubuklar eski değerinden yenisine kayar; içerik yalnız başka ülkeye geçince canlanır
   const eskiCubuk = {};
   let eskiPanel = '';
   function paneliCiz() {
     if (menuAcik) return;
     panelIcerigi();
-    const p = oge('panel'),
-      a = [oyun?.ev, secilenUlke, dil].join();
-    if (a != eskiPanel) {
-      eskiPanel = a;
-      p.scrollTop = 0;
-      p.classList.remove('gir');
-      p.offsetWidth;
-      p.classList.add('gir');
+    const kutu = oge('panel');
+    const anahtar = [oyun?.ev, secilenUlke, dil].join();
+    if (anahtar != eskiPanel) {
+      eskiPanel = anahtar;
+      kutu.scrollTop = 0;
+      kutu.classList.remove('gir');
+      kutu.offsetWidth;
+      kutu.classList.add('gir');
     }
-    p.querySelectorAll('.cubuk i').forEach((e, i) => {
-      const k = a + i,
-        y = e.style.width,
-        o = eskiCubuk[k];
-      if (o && o != y) {
-        e.style.width = o;
-        e.offsetWidth;
-        e.style.width = y;
+    kutu.querySelectorAll('.cubuk i').forEach((cubuk, sira) => {
+      const cubukAdi = anahtar + sira;
+      const yeniGenislik = cubuk.style.width;
+      const eskiGenislik = eskiCubuk[cubukAdi];
+      if (eskiGenislik && eskiGenislik != yeniGenislik) {
+        cubuk.style.width = eskiGenislik;
+        cubuk.offsetWidth;
+        cubuk.style.width = yeniGenislik;
       }
-      eskiCubuk[k] = y;
+      eskiCubuk[cubukAdi] = yeniGenislik;
     });
   }
   function panelIcerigi() {
-    const p = oge('panel');
-    const m = (c) => (ulkeTanitimi(c) ? `<p>${ulkeTanitimi(c)}</p>` : '');
+    const kutu = oge('panel');
+    const tanitim = (ulke) => (ulkeTanitimi(ulke) ? `<p>${ulkeTanitimi(ulke)}</p>` : '');
     if (!oyun) {
       const h = hedefSinirlari();
-      p.innerHTML = secilenUlke
-        ? `${panelBasligi(secilenUlke, `${suankiDonem().ad}. ${ulkeKunyesi(secilenUlke)}`)}${m(secilenUlke)}${secilenUlke == ilkSecilenUlke ? `<p><b>${metin('secildi')}</b></p>` : `<button class="ana buyuk" data-basla="${secilenUlke}">${oyuncuSayisi == 2 ? oyuncuAd(ilkSecilenUlke ? 1 : 0) + ': ' : ''}${metin('basla', secilenUlke)}</button>`}<button data-menu>${metin('donemeDon')}</button>`
+      kutu.innerHTML = secilenUlke
+        ? `${panelBasligi(secilenUlke, `${suankiDonem().ad}. ${ulkeKunyesi(secilenUlke)}`)}${tanitim(secilenUlke)}${secilenUlke == ilkSecilenUlke ? `<p><b>${metin('secildi')}</b></p>` : `<button class="ana buyuk" data-basla="${secilenUlke}">${oyuncuSayisi == 2 ? oyuncuAd(ilkSecilenUlke ? 1 : 0) + ': ' : ''}${metin('basla', secilenUlke)}</button>`}<button data-menu>${metin('donemeDon')}</button>`
         : `<div><h2>${oyuncuSayisi == 2 ? oyuncuAd(ilkSecilenUlke ? 1 : 0) + ': ' : ''}${metin('ulkeniSec')}</h2><p class="alt">${suankiDonem().ad}, ${suankiDonem().yil}</p></div>${ilkSecilenUlke ? `<p><b>${oyuncuAd(0)}:</b> ${ulkeAdi(ilkSecilenUlke)}</p>` : ''}<p>${metin('cevir')}</p><button class="ana" data-bul>${metin('adiyla')}</button><button data-menu>${metin('donemeDon')}</button><p class="alt">${metin('hedefUc', h.ulke, h.muttefik, h.altin, suankiDonem().para)}</p>`;
       return;
     }
     let h = '';
     const kendi = !secilenUlke || benimMi(secilenUlke);
     if (!kendi) {
-      const v = iliski(secilenUlke);
+      const puan = iliski(secilenUlke);
       h +=
-        `${panelBasligi(secilenUlke, ulkeKunyesi(secilenUlke) + (muttefikMi(secilenUlke) ? ', ' + metin('muttefikin') : '') + (rakibinMi(secilenUlke) ? ', ' + metin('rakipYer', 1 - oyun.iki.no) : ''))}${m(secilenUlke)}
-  <div class="durum"><b>${metin('durum')}</b>${durumCubugu(v)}<b>${v > 0 ? '+' : ''}${v}</b><span></span><span>${muttefikMi(secilenUlke) ? metin('muttefikin').replace(/^./, (x) => x.toLocaleUpperCase(dil)) : unvan(v)}</span></div><div>` +
+        `${panelBasligi(secilenUlke, ulkeKunyesi(secilenUlke) + (muttefikMi(secilenUlke) ? ', ' + metin('muttefikin') : '') + (rakibinMi(secilenUlke) ? ', ' + metin('rakipYer', 1 - oyun.iki.no) : ''))}${tanitim(secilenUlke)}
+  <div class="durum"><b>${metin('durum')}</b>${durumCubugu(puan)}<b>${puan > 0 ? '+' : ''}${puan}</b><span></span><span>${muttefikMi(secilenUlke) ? metin('muttefikin').replace(/^./, (toprak) => toprak.toLocaleUpperCase(dil)) : unvan(puan)}</span></div><div>` +
         Object.keys(suankiDonem().e)
-          .map((k) => {
-            const e = HAMLELER[k],
-              b = e.bedel(secilenUlke),
-              n = oyun.bitti
-                ? metin('bitti')
-                : oyun.hamle < 1
-                  ? metin('hamleYok')
-                  : hamleEngeli(k, secilenUlke) ||
-                    (oyun.altin < b ? metin('gerek', b, suankiDonem().para) : '');
-            return `<button class="eylem" data-e="${k}" ${n ? 'disabled' : ''}>${hamleSimgesi(k)}<strong>${suankiDonem().e[k]}</strong><em>${b ? b + ' ' + suankiDonem().para : ''}</em><small>${n || e.bilgi(secilenUlke)}</small></button>`;
+          .map((hamleTuru) => {
+            const hamle = HAMLELER[hamleTuru];
+            const bedel = hamle.bedel(secilenUlke);
+            const engel = oyun.bitti
+              ? metin('bitti')
+              : oyun.hamle < 1
+                ? metin('hamleYok')
+                : hamleEngeli(hamleTuru, secilenUlke) ||
+                  (oyun.altin < bedel ? metin('gerek', bedel, suankiDonem().para) : '');
+            return `<button class="eylem" data-e="${hamleTuru}" ${engel ? 'disabled' : ''}>${hamleSimgesi(hamleTuru)}<strong>${suankiDonem().e[hamleTuru]}</strong><em>${bedel ? bedel + ' ' + suankiDonem().para : ''}</em><small>${engel || hamle.bilgi(secilenUlke)}</small></button>`;
           })
           .join('') +
         '</div>';
     } else {
-      const c = secilenUlke || oyun.ev,
-        top = oyun.sahip.filter((x) => x != oyun.ev);
-      h += `${panelBasligi(oyun.ev, `${metin('seninUlken')}. ${metin('gelirin', turGeliri(), suankiDonem().para)}`)}${c == oyun.ev ? m(c) : `<p><b>${metin('eskiden', c)}</b> ${ulkeTanitimi(c) || ''}</p>`}<p>${oyun.bitti ? metin('bitti') + '.' : `<b>${metin('baskaSec')}</b>`}</p>`;
-      if (top.length)
-        h += `<div><h3>${metin('topraklar')}: ${top.length}</h3><div class="toprak">${top.map((x) => `<button data-git="${x}">${ulkeAdi(x)}</button>`).join('')}</div></div>`;
+      const ulke = secilenUlke || oyun.ev;
+      const topraklar = oyun.sahip.filter((toprak) => toprak != oyun.ev);
+      h += `${panelBasligi(oyun.ev, `${metin('seninUlken')}. ${metin('gelirin', turGeliri(), suankiDonem().para)}`)}${ulke == oyun.ev ? tanitim(ulke) : `<p><b>${metin('eskiden', ulke)}</b> ${ulkeTanitimi(ulke) || ''}</p>`}<p>${oyun.bitti ? metin('bitti') + '.' : `<b>${metin('baskaSec')}</b>`}</p>`;
+      if (topraklar.length)
+        h += `<div><h3>${metin('topraklar')}: ${topraklar.length}</h3><div class="toprak">${topraklar.map((toprak) => `<button data-git="${toprak}">${ulkeAdi(toprak)}</button>`).join('')}</div></div>`;
     }
-    const c = secilenUlke || oyun.ev,
-      og = [...new Set(oyun.defter.map((d) => d.i))]
-        .filter((i) => SORULAR[i].u.some((u) => ulkeEtiketleri(c).includes(u)))
-        .slice(-3);
-    if (og.length)
-      h += `<div><h3>${metin('ogrendin')}</h3><ul class="liste">${og.map((i) => `<li><b>${soruMetni(i).y[0]}.</b> ${soruMetni(i).a}</li>`).join('')}</ul></div>`;
+    const ulke = secilenUlke || oyun.ev;
+    const ogrenilenler = [...new Set(oyun.defter.map((kayit) => kayit.i))]
+      .filter((no) => SORULAR[no].u.some((soruUlkesi) => ulkeEtiketleri(ulke).includes(soruUlkesi)))
+      .slice(-3);
+    if (ogrenilenler.length)
+      h += `<div><h3>${metin('ogrendin')}</h3><ul class="liste">${ogrenilenler.map((no) => `<li><b>${soruMetni(no).y[0]}.</b> ${soruMetni(no).a}</li>`).join('')}</ul></div>`;
     if (kendi) {
       h += `<div><h3>${metin('hedefler')}</h3>${hedefler()}</div>`;
       if (oyun.olay.length)
         h += `<div><h3>${metin('olaylar')}</h3><ul class="liste">${oyun.olay
           .slice(0, 5)
-          .map((o) => `<li>${olayYaz(o)}</li>`)
+          .map((olay) => `<li>${olayYaz(olay)}</li>`)
           .join('')}</ul></div>`;
     }
-    h += `<div id="turbitir">${oyun.bitti ? `<button data-son>${metin('sonuclar')}</button><button class="ana" data-menu>${metin('yeniOyun')}</button>` : `<span class="can" aria-label="${metin('hamleKaldi', oyun.hamle)}"><span>${metin('hamle')}</span>${[1, 2, 3].map((i) => `<i class="${i <= oyun.hamle ? 'd' : ''}"></i>`).join('')}</span><button class="${oyun.hamle ? '' : 'ana'}" data-tur>${metin('turuBitir')}</button>`}</div>`;
-    p.innerHTML = h;
+    h += `<div id="turbitir">${oyun.bitti ? `<button data-son>${metin('sonuclar')}</button><button class="ana" data-menu>${metin('yeniOyun')}</button>` : `<span class="can" aria-label="${metin('hamleKaldi', oyun.hamle)}"><span>${metin('hamle')}</span>${[1, 2, 3].map((no) => `<i class="${no <= oyun.hamle ? 'd' : ''}"></i>`).join('')}</span><button class="${oyun.hamle ? '' : 'ana'}" data-tur>${metin('turuBitir')}</button>`}</div>`;
+    kutu.innerHTML = h;
   }
   function haritayiBoya() {
     if (oyun && !menuAcik) {
       Kure.boya(
         {
-          ...Object.fromEntries((rakipOyuncu()?.sahip || []).map((c) => [c, 'rakip'])),
-          ...Object.fromEntries(oyun.muttefik.map((c) => [c, 'dost'])),
-          ...Object.fromEntries(oyun.sahip.map((c) => [c, 'benim'])),
+          ...Object.fromEntries((rakipOyuncu()?.sahip || []).map((ulke) => [ulke, 'rakip'])),
+          ...Object.fromEntries(oyun.muttefik.map((ulke) => [ulke, 'dost'])),
+          ...Object.fromEntries(oyun.sahip.map((ulke) => [ulke, 'benim'])),
         },
         oyun.ev,
         oyun.iki && { benim: OYUNCU_RENKLERI[oyun.iki.no], rakip: OYUNCU_RENKLERI[1 - oyun.iki.no] },
@@ -737,8 +791,8 @@
       Kure.yolCiz(
         oyun.ev,
         [...new Set([...Object.keys(oyun.yol), ...oyun.muttefik])]
-          .filter((c) => !benimMi(c))
-          .map((c) => [c, muttefikMi(c) ? 'dost' : 'yol']),
+          .filter((ulke) => !benimMi(ulke))
+          .map((ulke) => [ulke, muttefikMi(ulke) ? 'dost' : 'yol']),
       );
     } else {
       Kure.boya(ilkSecilenUlke && !menuAcik ? { [ilkSecilenUlke]: 'benim' } : {}, ilkSecilenUlke);
@@ -755,132 +809,137 @@
   };
   let eskiSayac = null;
   function sayaclariCiz() {
-    const kim = oge('kim'),
-      iki = !menuAcik && oyun?.iki;
+    const kim = oge('kim');
+    const iki = !menuAcik && oyun?.iki;
     document.body.classList.toggle('iki', !!iki);
     kim.hidden = !iki;
     if (iki) {
       kim.style.setProperty('--u', OYUNCU_RENKLERI[oyun.iki.no]);
       kim.innerHTML = `<b>${oyuncuAd(oyun.iki.no)}</b><span>${window.ad(oyun.ev)}</span>`;
     }
-    for (const i of ['defterAc']) oge(i).hidden = !oyun;
+    for (const dugme of ['defterAc']) oge(dugme).hidden = !oyun;
     if (!oyun || menuAcik) {
       oge('sayac').innerHTML = '';
       eskiSayac = null;
       return;
     }
-    const v = { tur: oyun.tur, altin: oyun.altin, ulke: oyun.sahip.length, muttefik: oyun.muttefik.length },
-      ad = {
-        tur: metin('tur'),
-        altin: suankiDonem().para[0].toLocaleUpperCase(dil) + suankiDonem().para.slice(1),
-        ulke: metin('ulke'),
-        muttefik: metin('muttefik'),
-      };
+    const degerler = {
+      tur: oyun.tur,
+      altin: oyun.altin,
+      ulke: oyun.sahip.length,
+      muttefik: oyun.muttefik.length,
+    };
+    const adlar = {
+      tur: metin('tur'),
+      altin: suankiDonem().para[0].toLocaleUpperCase(dil) + suankiDonem().para.slice(1),
+      ulke: metin('ulke'),
+      muttefik: metin('muttefik'),
+    };
     if (!eskiSayac || !oge('sayac').children.length)
-      oge('sayac').innerHTML = Object.keys(v)
+      oge('sayac').innerHTML = Object.keys(degerler)
         .map(
-          (k) =>
-            `<div data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${SAYAC_SIMGELERI[k]}</svg><dt></dt><dd>${v[k]}</dd></div>`,
+          (alan) =>
+            `<div data-k="${alan}"><svg viewBox="0 0 24 24" aria-hidden="true">${SAYAC_SIMGELERI[alan]}</svg><dt></dt><dd>${degerler[alan]}</dd></div>`,
         )
         .join('');
-    for (const e of oge('sayac').children) {
-      const k = e.dataset.k,
-        a = eskiSayac?.[k] ?? v[k],
-        b = v[k],
-        dd = e.querySelector('dd');
-      e.querySelector('dt').textContent = ad[k];
-      if (a == b) {
-        dd.textContent = b;
+    for (const sayac of oge('sayac').children) {
+      const alan = sayac.dataset.k;
+      const eski = eskiSayac?.[alan] ?? degerler[alan];
+      const yeni = degerler[alan];
+      const rakam = sayac.querySelector('dd');
+      sayac.querySelector('dt').textContent = adlar[alan];
+      if (eski == yeni) {
+        rakam.textContent = yeni;
         continue;
       }
-      if (k != 'tur') {
-        const f = document.createElement('span');
-        f.className = 'fark ' + (b > a ? 'arti' : 'eksi');
-        f.textContent = (b > a ? '+' : '') + (b - a);
-        e.append(f);
-        setTimeout(() => f.remove(), 1500);
+      if (alan != 'tur') {
+        const fark = document.createElement('span');
+        fark.className = 'fark ' + (yeni > eski ? 'arti' : 'eksi');
+        fark.textContent = (yeni > eski ? '+' : '') + (yeni - eski);
+        sayac.append(fark);
+        setTimeout(() => fark.remove(), 1500);
       }
       if (azHareket) {
-        dd.textContent = b;
+        rakam.textContent = yeni;
         continue;
       }
-      const t0 = performance.now(),
-        no = (e._n = (e._n || 0) + 1),
-        ad1 = (n) => {
-          if (e._n != no) return;
-          const q = Math.min(1, (n - t0) / 700);
-          dd.textContent = Math.round(a + (b - a) * (1 - (1 - q) ** 3));
-          if (q < 1) requestAnimationFrame(ad1);
-        };
-      requestAnimationFrame(ad1);
+      const baslangic = performance.now();
+      const canlandirmaNo = (sayac._n = (sayac._n || 0) + 1);
+      const ilerlet = (simdi) => {
+        if (sayac._n != canlandirmaNo) return;
+        const oran = Math.min(1, (simdi - baslangic) / 700);
+        rakam.textContent = Math.round(eski + (yeni - eski) * (1 - (1 - oran) ** 3));
+        if (oran < 1) requestAnimationFrame(ilerlet);
+      };
+      requestAnimationFrame(ilerlet);
     }
-    eskiSayac = v;
+    eskiSayac = degerler;
   }
   const azHareket = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function turYazisi(b, a) {
-    const e = oge('afis');
-    e.innerHTML = `<b>${b}</b><span>${a}</span>`;
-    e.classList.remove('gec');
-    e.offsetWidth;
-    e.classList.add('gec');
+  function turYazisi(baslik, altYazi) {
+    const kutu = oge('afis');
+    kutu.innerHTML = `<b>${baslik}</b><span>${altYazi}</span>`;
+    kutu.classList.remove('gec');
+    kutu.offsetWidth;
+    kutu.classList.add('gec');
   }
   const konfeti = () =>
-    `<div class="konfeti" aria-hidden="true">${[...Array(34)].map((_, i) => `<i style="--x:${(Math.random() * 100) | 0}%;--d:${(Math.random() * 0.7).toFixed(2)}s;--r:${(Math.random() * 900 - 450) | 0}deg;--c:${['#25d9c4', '#ff8166', '#ffd98a', '#eef3fc'][i % 4]}"></i>`).join('')}</div>`;
+    `<div class="konfeti" aria-hidden="true">${[...Array(34)].map((_, sira) => `<i style="--x:${(Math.random() * 100) | 0}%;--d:${(Math.random() * 0.7).toFixed(2)}s;--r:${(Math.random() * 900 - 450) | 0}deg;--c:${['#25d9c4', '#ff8166', '#ffd98a', '#eef3fc'][sira % 4]}"></i>`).join('')}</div>`;
   let beklemeSayaci;
   const okuDugmesi = () => `<button data-oku>${metin('sesli')}</button>`;
   function soruCiz() {
-    const d = oge('soru'),
-      q = !menuAcik && oyun?.q;
+    const pencere = oge('soru');
+    const soru = !menuAcik && oyun?.q;
     sesiDurdur();
-    if (!q) {
-      if (d.open) d.close();
+    if (!soru) {
+      if (pencere.open) pencere.close();
       return;
     }
-    sesPaketiGetir(sesAdi(q.i)).catch(() => {});
+    sesPaketiGetir(sesAdi(soru.i)).catch(() => {});
     sesPaketiGetir(dil + '-harf').catch(() => {});
-    const s = soruMetni(q.i),
-      bit = q.cevap != null,
-      o = suankiDonem().olaylar[oyun.olayNo - 1],
-      [b, a] =
-        q.tip == 'savunma'
-          ? [
-              ulkeAdi(q.c),
-              `${q.h == oyun.ev ? `${ulkeAdi(q.c)} ${suankiDonem().tehdit}` : metin('icinH', q.c, q.h)}. ${metin('savustur')}`,
-            ]
-          : q.tip == 'donem'
-            ? [`${o[0]}: ${o[1]}`, o[2]]
-            : [ulkeAdi(q.c), metin('icin', suankiDonem().e[q.tip])];
-    d.innerHTML = `<div class="ust">${hamleSimgesi(q.tip)}<div><h2>${b}</h2><p>${a}</p></div><span class="zor z${SORULAR[q.i].z}">${metin('zor')[SORULAR[q.i].z - 1]}</span></div>
- <div class="ic"><p class="soru">${s.s}</p><div class="sik ${bit ? '' : 'yeni'}">${q.sira.map((k, n) => `<button data-c="${k}" style="--n:${n}" ${bit ? 'disabled' : ''} class="${bit ? (k == 0 ? 'dogru' : k == q.cevap ? 'yanlis' : '') : ''}"><kbd>${'ABCD'[n]}</kbd>${s.y[k]}</button>`).join('')}</div>
- ${bit ? `<div class="sonuc" role="status"><h3 class="${q.cevap == 0 ? 'ok' : 'yok'}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="${q.cevap == 0 ? 'm9 17 5 5 10-11' : 'm10.500 10.500 11 11m0-11-11 11'}"/></svg><span>${q.cevap == 0 ? metin('dogru') : metin('yanlis')} ${iletiMetni(q.metin)}</span></h3>${q.cevap == 0 ? `<p>${s.a}</p><details><summary>${metin('dahaCok')}</summary><p>${ANLATIM[q.i][dil]}</p></details>` : `<p class="dogrusu">${metin('dogrusu')} <b>${s.y[0]}</b></p><div class="ders"><h3>${metin('konu')}</h3><p>${ANLATIM[q.i][dil]}</p><p>${s.a}</p></div>`}<div class="sat"><button data-ders>${metin('anlatOku')}</button>${googleBaglantisi(q.i)}</div><button class="ana" id="devam" ${kalanSaniye(q) ? `disabled style="--s:${BEKLEME_SURESI}s"` : ''}>${kalanSaniye(q) ? metin('bekle', kalanSaniye(q)) : metin('devam')}</button></div>` : `<div class="sat">${okuDugmesi()}</div>`}</div>`;
-    if (!d.open) d.showModal();
+    const icerik = soruMetni(soru.i);
+    const yanitlandi = soru.cevap != null;
+    const olay = suankiDonem().olaylar[oyun.olayNo - 1];
+    const [baslik, altYazi] =
+      soru.tip == 'savunma'
+        ? [
+            ulkeAdi(soru.c),
+            `${soru.h == oyun.ev ? `${ulkeAdi(soru.c)} ${suankiDonem().tehdit}` : metin('icinH', soru.c, soru.h)}. ${metin('savustur')}`,
+          ]
+        : soru.tip == 'donem'
+          ? [`${olay[0]}: ${olay[1]}`, olay[2]]
+          : [ulkeAdi(soru.c), metin('icin', suankiDonem().e[soru.tip])];
+    pencere.innerHTML = `<div class="ust">${hamleSimgesi(soru.tip)}<div><h2>${baslik}</h2><p>${altYazi}</p></div><span class="zor z${SORULAR[soru.i].z}">${metin('zor')[SORULAR[soru.i].z - 1]}</span></div>
+ <div class="ic"><p class="soru">${icerik.s}</p><div class="sik ${yanitlandi ? '' : 'yeni'}">${soru.sira.map((sik, sikSirasi) => `<button data-c="${sik}" style="--n:${sikSirasi}" ${yanitlandi ? 'disabled' : ''} class="${yanitlandi ? (sik == 0 ? 'dogru' : sik == soru.cevap ? 'yanlis' : '') : ''}"><kbd>${'ABCD'[sikSirasi]}</kbd>${icerik.y[sik]}</button>`).join('')}</div>
+ ${yanitlandi ? `<div class="sonuc" role="status"><h3 class="${soru.cevap == 0 ? 'ok' : 'yok'}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="${soru.cevap == 0 ? 'm9 17 5 5 10-11' : 'm10.500 10.500 11 11m0-11-11 11'}"/></svg><span>${soru.cevap == 0 ? metin('dogru') : metin('yanlis')} ${iletiMetni(soru.metin)}</span></h3>${soru.cevap == 0 ? `<p>${icerik.a}</p><details><summary>${metin('dahaCok')}</summary><p>${ANLATIM[soru.i][dil]}</p></details>` : `<p class="dogrusu">${metin('dogrusu')} <b>${icerik.y[0]}</b></p><div class="ders"><h3>${metin('konu')}</h3><p>${ANLATIM[soru.i][dil]}</p><p>${icerik.a}</p></div>`}<div class="sat"><button data-ders>${metin('anlatOku')}</button>${googleBaglantisi(soru.i)}</div><button class="ana" id="devam" ${kalanSaniye(soru) ? `disabled style="--s:${BEKLEME_SURESI}s"` : ''}>${kalanSaniye(soru) ? metin('bekle', kalanSaniye(soru)) : metin('devam')}</button></div>` : `<div class="sat">${okuDugmesi()}</div>`}</div>`;
+    if (!pencere.open) pencere.showModal();
     clearInterval(beklemeSayaci);
-    if (bit) {
-      if (kalanSaniye(q))
+    if (yanitlandi) {
+      if (kalanSaniye(soru))
         beklemeSayaci = setInterval(() => {
-          const b = oge('devam'),
-            n = kalanSaniye(q);
-          if (!b || oyun?.q != q) return clearInterval(beklemeSayaci);
-          if (n) return (b.textContent = metin('bekle', n));
+          const baslik = oge('devam');
+          const sikSirasi = kalanSaniye(soru);
+          if (!baslik || oyun?.q != soru) return clearInterval(beklemeSayaci);
+          if (sikSirasi) return (baslik.textContent = metin('bekle', sikSirasi));
           clearInterval(beklemeSayaci);
-          b.disabled = false;
-          b.textContent = metin('devam');
-          if (document.activeElement == document.body || document.activeElement == d)
-            b.focus({ preventScroll: true });
+          baslik.disabled = false;
+          baslik.textContent = metin('devam');
+          if (document.activeElement == document.body || document.activeElement == pencere)
+            baslik.focus({ preventScroll: true });
         }, 250);
       oge('devam').focus({ preventScroll: true });
-      q.cevap == 0
+      soru.cevap == 0
         ? oge('devam').scrollIntoView({ block: 'nearest' })
-        : d.querySelector('.sonuc').scrollIntoView({ block: 'start' });
-    } else d.scrollTop = 0;
+        : pencere.querySelector('.sonuc').scrollIntoView({ block: 'start' });
+    } else pencere.scrollTop = 0;
   }
-  const googleBaglantisi = (i) => {
-    const s = soruMetni(i),
-      u = HARITA.bugun?.ulke[SORULAR[i].u[0]],
-      q = /^[\d\s.-]+$|^MÖ|BC$/.test(s.y[0])
-        ? s.s.slice(0, 70)
-        : s.y[0] + ' ' + (u ? (dil == 'en' ? u.en : u.ad) : metin('tarih'));
-    return `<a href="${'https://www.google.com/search?q=' + encodeURIComponent(q.replace(/[()"?]/g, ''))}" target="_blank" rel="noopener">${metin('google')}</a>`;
+  const googleBaglantisi = (soruNo) => {
+    const icerik = soruMetni(soruNo);
+    const bugunkuUlke = HARITA.bugun?.ulke[SORULAR[soruNo].u[0]];
+    const aranacak = /^[\d\s.-]+$|^MÖ|BC$/.test(icerik.y[0])
+      ? icerik.s.slice(0, 70)
+      : icerik.y[0] + ' ' + (bugunkuUlke ? (dil == 'en' ? bugunkuUlke.en : bugunkuUlke.ad) : metin('tarih'));
+    return `<a href="${'https://www.google.com/search?q=' + encodeURIComponent(aranacak.replace(/[()"?]/g, ''))}" target="_blank" rel="noopener">${metin('google')}</a>`;
   };
   function ekraniCiz() {
     if (oyun && !menuAcik) {
@@ -892,52 +951,54 @@
     soruCiz();
   }
   // --- Dönem yükleme
-  function haritaYukle(d) {
-    return new Promise((ok, red) => {
-      if (window.HARITA?.[d]) return ok();
-      const s = document.createElement('script');
-      s.src = `harita-${d}.js`;
-      s.onload = ok;
-      s.onerror = red;
-      document.body.append(s);
+  function haritaYukle(donemKodu) {
+    return new Promise((tamam, hata) => {
+      if (window.HARITA?.[donemKodu]) return tamam();
+      const betik = document.createElement('script');
+      betik.src = `harita-${donemKodu}.js`;
+      betik.onload = tamam;
+      betik.onerror = hata;
+      document.body.append(betik);
     });
   }
   const ulkeleriSirala = () =>
     (ulkeKodlari = Object.keys(ulkeler).sort((a, b) => ulkeAdi(a).localeCompare(ulkeAdi(b), dil)));
   let istekNo = 0;
-  async function donemSec(d) {
-    const n = ++istekNo;
-    donem = d;
+  async function donemSec(donemKodu) {
+    const buIstek = ++istekNo;
+    donem = donemKodu;
     document.querySelectorAll('#donemler button').forEach((b) => {
-      b.setAttribute('aria-checked', b.dataset.d == d);
-      b.tabIndex = b.dataset.d == d ? 0 : -1;
+      b.setAttribute('aria-checked', b.dataset.d == donemKodu);
+      b.tabIndex = b.dataset.d == donemKodu ? 0 : -1;
     });
     try {
-      await haritaYukle(d);
+      await haritaYukle(donemKodu);
       await haritaYukle('bugun');
     } catch {
       return pencereAc(metin('haritaYok'), `<p>${metin('tekrarDene')}</p>${kapatDugmesi()}`);
     }
-    if (n != istekNo) return;
-    ulkeler = HARITA[d].ulke;
+    if (buIstek != istekNo) return;
+    ulkeler = HARITA[donemKodu].ulke;
     ulkeleriSirala();
     bilgiKutusu();
-    HARITA[d].halk ??= HALK.filter((h) => h[0].split(' ').includes(d)).map(([, x, y, a, b, m, n]) => ({
-      x,
-      y,
-      ad: () => (dil == 'en' ? b : a),
-      m: () => (dil == 'en' ? n : m),
-    }));
-    Kure.yukle(HARITA[d]);
+    HARITA[donemKodu].halk ??= HALK.filter((h) => h[0].split(' ').includes(donemKodu)).map(
+      ([, x, y, a, b, m, buIstek]) => ({
+        x,
+        y,
+        ad: () => (dil == 'en' ? b : a),
+        m: () => (dil == 'en' ? buIstek : m),
+      }),
+    );
+    Kure.yukle(HARITA[donemKodu]);
     haritayiBoya();
   }
-  function menuyuAc(ac) {
-    menuAcik = ac;
-    document.body.classList.toggle('menude', ac);
+  function menuyuAc(acilsin) {
+    menuAcik = acilsin;
+    document.body.classList.toggle('menude', acilsin);
     oge('surdur').hidden = !kayitOku(KAYIT_ADI);
-    Kure.don(ac);
+    Kure.don(acilsin);
     ilkSecilenUlke = null;
-    if (ac) {
+    if (acilsin) {
       oyun = null;
       secilenUlke = null;
       donemSec(donem);
@@ -945,14 +1006,16 @@
     setTimeout(Kure.uzak, 60);
   }
   async function kayittanDevam() {
-    const k = kayitOku(KAYIT_ADI);
-    if (!k) return;
-    await donemSec(k.donem);
-    oyun = k;
+    const kayit = kayitOku(KAYIT_ADI);
+    if (!kayit) return;
+    await donemSec(kayit.donem);
+    oyun = kayit;
     [...oyun.defter, ...(rakipOyuncu()?.defter || [])].forEach(
-      (x) => sorulanlar.includes(x.i) || sorulanlar.push(x.i),
+      (yanit) => sorulanlar.includes(yanit.i) || sorulanlar.push(yanit.i),
     );
     secilenUlke = oyun.q?.c || null;
+    // Kural gelmeden önce kaydedilmiş bir saldırı sorusu varsa düşer
+    if (['fetih', 'savunma'].includes(oyun.q?.tip) && osmanliTopragiMi(oyun.q.h || oyun.q.c)) oyun.q = null;
     delete oyun.sinav;
     delete oyun.test;
     menuyuAc(false);
@@ -961,31 +1024,31 @@
   }
 
   // --- Pencereler
-  function pencereAc(b, ic) {
-    const d = oge('pencere');
-    d.innerHTML = `<div class="ust"><h2>${b}</h2></div><div class="ic">${ic}</div>`;
-    if (!d.open) d.showModal();
-    d.scrollTop = 0;
+  function pencereAc(baslik, icerik) {
+    const pencere = oge('pencere');
+    pencere.innerHTML = `<div class="ust"><h2>${baslik}</h2></div><div class="ic">${icerik}</div>`;
+    if (!pencere.open) pencere.showModal();
+    pencere.scrollTop = 0;
   }
-  const kapatDugmesi = () => `<button data-kapat>${metin('kapat')}</button>`,
-    yuzdeHesapla = (d, n) => (n ? Math.round((d / n) * 100) : 0);
+  const kapatDugmesi = () => `<button data-kapat>${metin('kapat')}</button>`;
+  const yuzdeHesapla = (dogru, toplam) => (toplam ? Math.round((dogru / toplam) * 100) : 0);
   const dogruluk = () => {
-    const n = oyun.defter.length,
-      d = oyun.defter.filter((x) => x.ok).length;
-    return metin('dogruluk', n, d, yuzdeHesapla(d, n));
+    const toplam = oyun.defter.length;
+    const dogru = oyun.defter.filter((yanit) => yanit.ok).length;
+    return metin('dogruluk', toplam, dogru, yuzdeHesapla(dogru, toplam));
   };
   function defteriAc() {
     const son = {};
-    oyun?.defter.forEach((x) => (son[x.i] = x.ok));
-    const l = Object.entries(son).sort((a, b) => a[1] - b[1]);
+    oyun?.defter.forEach((yanit) => (son[yanit.i] = yanit.ok));
+    const kayitlar = Object.entries(son).sort((a, b) => a[1] - b[1]);
     pencereAc(
       metin('defterBas'),
-      (l.length
+      (kayitlar.length
         ? `<p>${dogruluk()}. ${metin('defterUst')}</p>` +
-          l
+          kayitlar
             .map(
-              ([i, ok]) =>
-                `<div class="kayit ${ok ? '' : 'x'}"><b>${soruMetni(i).s}</b><span class="y">${soruMetni(i).y[0]}</span>${ok ? '' : `<span class="yn">${metin('yanlisin')}</span>`}${ok ? '' : `<p>${ANLATIM[i][dil]}</p>`}<p>${soruMetni(i).a} ${googleBaglantisi(i)}</p></div>`,
+              ([soruNo, dogruMu]) =>
+                `<div class="kayit ${dogruMu ? '' : 'x'}"><b>${soruMetni(soruNo).s}</b><span class="y">${soruMetni(soruNo).y[0]}</span>${dogruMu ? '' : `<span class="yn">${metin('yanlisin')}</span>`}${dogruMu ? '' : `<p>${ANLATIM[soruNo][dil]}</p>`}<p>${soruMetni(soruNo).a} ${googleBaglantisi(soruNo)}</p></div>`,
             )
             .join('')
         : `<p>${metin('defterBos')}</p>`) + kapatDugmesi(),
@@ -1002,16 +1065,17 @@
         hedefSinirlari(),
         suankiDonem().para,
         oyuncuSayisi == 2 || !!oyun?.iki,
+        !!ulkeler[OSMANLI],
       )
-        .map((x) => `<li>${x}</li>`)
+        .map((satir) => `<li>${satir}</li>`)
         .join('')}</ul><p class="alt">${metin('yardimN')}</p><div class="sat">${kapatDugmesi()}</div>`,
     );
   }
   // Geri alınamayan her adımdan önce sorulur
-  const eminMi = (m, evet, veri) =>
+  const eminMi = (aciklama, evet, veri) =>
     pencereAc(
       metin('emin'),
-      `<p>${m}</p><div class="sat"><button class="ana" data-kapat>${metin('vazgec')}</button><button ${veri}>${evet}</button></div>`,
+      `<p>${aciklama}</p><div class="sat"><button class="ana" data-kapat>${metin('vazgec')}</button><button ${veri}>${evet}</button></div>`,
     );
   const turSor = () =>
     oyun.hamle && !oyun.bitti
@@ -1024,19 +1088,21 @@
       `<p>${metin('anaNot')}</p><button class="ana" data-kapat>${metin('oyunaDon')}</button><button data-menu>${metin('anaMenu')}</button><button data-bitir>${metin('oyunuBitir')}</button>`,
     );
   }
-  function oyunaBasla(c) {
+  function oyunaBasla(ulke) {
     if (oyuncuSayisi == 2 && !ilkSecilenUlke) {
-      ilkSecilenUlke = c;
+      ilkSecilenUlke = ulke;
       secilenUlke = null;
       bilgiKutusu();
       haritayiBoya();
       return paneliCiz();
     }
-    oyun = yeniOyun(ilkSecilenUlke || c);
+    oyun = yeniOyun(ilkSecilenUlke || ulke);
     if (ilkSecilenUlke)
       oyun.iki = {
         no: 0,
-        diger: Object.fromEntries(Object.entries(yeniOyun(c)).filter(([k]) => OYUNCU_ALANLARI.includes(k))),
+        diger: Object.fromEntries(
+          Object.entries(yeniOyun(ulke)).filter(([k]) => OYUNCU_ALANLARI.includes(k)),
+        ),
       };
     ilkSecilenUlke = null;
     secilenUlke = null;
@@ -1052,39 +1118,47 @@
     bulunanlariCiz('');
     oge('ara').focus();
   }
-  const bulunanlariCiz = (v) => {
-    const l = ulkeKodlari.filter((c) => kucukHarf(ulkeAdi(c)).includes(kucukHarf(v.trim())));
+  const bulunanlariCiz = (aranan) => {
+    const bulunanlar = ulkeKodlari.filter((ulke) =>
+      kucukHarf(ulkeAdi(ulke)).includes(kucukHarf(aranan.trim())),
+    );
     oge('bulunan').innerHTML =
-      l.map((c) => `<button data-git="${c}">${ulkeAdi(c)}</button>`).join('') ||
+      bulunanlar.map((ulke) => `<button data-git="${ulke}">${ulkeAdi(ulke)}</button>`).join('') ||
       `<p>${metin('bulunamadi')}</p>`;
   };
-  const ulkeSec = (c, uc) => {
+  const ulkeSec = (ulke, yaklas) => {
     bilgiKutusu();
-    secilenUlke = c;
-    Kure.sec(c);
-    if (uc) Kure.git(c, true);
+    secilenUlke = ulke;
+    Kure.sec(ulke);
+    if (yaklas) Kure.git(ulke, true);
     paneliCiz();
     oge('panel').scrollTop = 0;
   };
 
   // --- Sonuç ve araştırma
-  const oranSatiri = (a, d, n) =>
-    `<span>${a}</span><div class="cubuk"><i style="width:${yuzdeHesapla(d, n)}%"></i></div><b>${n ? `${d}/${n}` : '-'}</b>`;
+  const oranSatiri = (baslik, dogru, toplam) =>
+    `<span>${baslik}</span><div class="cubuk"><i style="width:${yuzdeHesapla(dogru, toplam)}%"></i></div><b>${toplam ? `${dogru}/${toplam}` : '-'}</b>`;
   function sonEkran() {
     if (!oyun) return;
     if (oyun.iki) return ikiKisilikSonuc();
-    const hata = [...new Set(oyun.defter.filter((d) => !d.ok).map((d) => d.i))],
-      z = (n) => oyun.defter.filter((d) => SORULAR[d.i].z == n),
-      v = oyun.sev || {},
-      ul = Object.keys(HEDEF_SAYILARI)
-        .filter((k) => v[k] > 1)
-        .map(hedefAd);
+    const yanlislar = [...new Set(oyun.defter.filter((yanit) => !yanit.ok).map((yanit) => yanit.i))];
+    const zorlukYanitlari = (zorluk) => oyun.defter.filter((yanit) => SORULAR[yanit.i].z == zorluk);
+    const seviye = oyun.sev || {};
+    const ulasilanlar = Object.keys(HEDEF_SAYILARI)
+      .filter((hedef) => seviye[hedef] > 1)
+      .map(hedefAd);
     pencereAc(
       metin('sonBas', oyun.ev),
-      `<p>${metin('sonOzet', oyun.tur, oyun.sahip.length, oyun.muttefik.length, oyun.altin, suankiDonem().para)} ${oyun.sahip.length >= ulkeKodlari.length ? metin('dunyaSenin') : ''}${ul.length ? ' <b>' + metin('ulasilan', ul.join(', ')) + '</b>' : ''}</p>
+      `<p>${metin('sonOzet', oyun.tur, oyun.sahip.length, oyun.muttefik.length, oyun.altin, suankiDonem().para)} ${oyun.sahip.length >= ulkeKodlari.length ? metin('dunyaSenin') : ''}${ulasilanlar.length ? ' <b>' + metin('ulasilan', ulasilanlar.join(', ')) + '</b>' : ''}</p>
  <h3>${metin('yanitlarin')}</h3><div class="oran">${metin('zor')
-   .map((a, i) => oranSatiri(a, z(i + 1).filter((d) => d.ok).length, z(i + 1).length))
-   .join('')}</div>${hata.length ? `<p>${metin('duzelen', hata.length)}</p>` : ''}
+   .map((zorlukAdi, sira) =>
+     oranSatiri(
+       zorlukAdi,
+       zorlukYanitlari(sira + 1).filter((yanit) => yanit.ok).length,
+       zorlukYanitlari(sira + 1).length,
+     ),
+   )
+   .join('')}</div>${yanlislar.length ? `<p>${metin('duzelen', yanlislar.length)}</p>` : ''}
  <h3>${metin('gercekte')}</h3><p>${suankiDonem().tarihte}</p>
  <div class="sat"><button data-defter>${metin('defteriAc')}</button><button data-menu>${metin('yeniOyun')}</button></div>`,
     );
@@ -1092,84 +1166,94 @@
 
   // İki kişilik sonuç: hedefe ilk ulaşan kazanır; erken bitirilirse hedefine daha yakın olan öndedir
   function ikiKisilikSonuc() {
-    const o = [oyun, rakipOyuncu()];
-    if (oyun.iki.no) o.reverse();
-    const yakin = (p) =>
-        Math.min(
-          100,
-          Math.max(
-            ...[
-              [p.sahip, 'ulke'],
-              [p.muttefik, 'muttefik'],
-              [{ length: p.altin }, 'altin'],
-            ].map(([l, k]) =>
-              Math.floor(
-                (l.length /
-                  (k == 'ulke' ? Math.min(ulkeKodlari.length, HEDEF_SAYILARI.ulke) : HEDEF_SAYILARI[k])) *
-                  100,
-              ),
+    const oyuncular = [oyun, rakipOyuncu()];
+    if (oyun.iki.no) oyuncular.reverse();
+    const hedefeYakinlik = (oyuncu) =>
+      Math.min(
+        100,
+        Math.max(
+          ...[
+            [oyuncu.sahip, 'ulke'],
+            [oyuncu.muttefik, 'muttefik'],
+            [{ length: oyuncu.altin }, 'altin'],
+          ].map(([liste, hedef]) =>
+            Math.floor(
+              (liste.length /
+                (hedef == 'ulke'
+                  ? Math.min(ulkeKodlari.length, HEDEF_SAYILARI.ulke)
+                  : HEDEF_SAYILARI[hedef])) *
+                100,
             ),
           ),
         ),
-      y = o.map(yakin),
-      en = oyun.kazanan ?? (y[0] == y[1] ? null : y[0] > y[1] ? 0 : 1),
-      dogru = (p) => {
-        const n = p.defter.length,
-          d = p.defter.filter((x) => x.ok).length;
-        return `${d}/${n}`;
-      },
-      sat = (a, f) => `<tr><th scope="row">${a}</th>${o.map((p, i) => `<td>${f(p, i)}</td>`).join('')}</tr>`;
+      );
+    const yakinliklar = oyuncular.map(hedefeYakinlik);
+    const ondeOlan =
+      oyun.kazanan ?? (yakinliklar[0] == yakinliklar[1] ? null : yakinliklar[0] > yakinliklar[1] ? 0 : 1);
+    const dogru = (oyuncu) => {
+      const toplam = oyuncu.defter.length;
+      const dogruSayisi = oyuncu.defter.filter((yanit) => yanit.ok).length;
+      return `${dogruSayisi}/${toplam}`;
+    };
+    const satir = (baslik, degerAl) =>
+      `<tr><th scope="row">${baslik}</th>${oyuncular.map((oyuncu, sira) => `<td>${degerAl(oyuncu, sira)}</td>`).join('')}</tr>`;
     pencereAc(
-      en == null ? metin('berabere') : oyun.kazanan != null ? metin('kazandi', en) : metin('onde', en),
-      `${oyun.kazanan != null ? konfeti() : ''}<table class="kars"><tr><td></td>${o.map((p, i) => `<th scope="col" style="--u:${OYUNCU_RENKLERI[i]}" class="${i == en ? 'en' : ''}">${oyuncuAd(i)}<small>${ulkeAdi(p.ev)}</small></th>`).join('')}</tr>
- ${sat(metin('ulke'), (p) => p.sahip.length)}${sat(metin('muttefik'), (p) => p.muttefik.length)}${sat(suankiDonem().para[0].toLocaleUpperCase(dil) + suankiDonem().para.slice(1), (p) => p.altin)}${sat(metin('dogruY'), dogru)}${sat(metin('yakinlik'), (p, i) => y[i] + '%')}</table>
+      ondeOlan == null
+        ? metin('berabere')
+        : oyun.kazanan != null
+          ? metin('kazandi', ondeOlan)
+          : metin('onde', ondeOlan),
+      `${oyun.kazanan != null ? konfeti() : ''}<table class="kars"><tr><td></td>${oyuncular.map((oyuncu, sira) => `<th scope="col" style="--u:${OYUNCU_RENKLERI[sira]}" class="${sira == ondeOlan ? 'en' : ''}">${oyuncuAd(sira)}<small>${ulkeAdi(oyuncu.ev)}</small></th>`).join('')}</tr>
+ ${satir(metin('ulke'), (oyuncu) => oyuncu.sahip.length)}${satir(metin('muttefik'), (oyuncu) => oyuncu.muttefik.length)}${satir(suankiDonem().para[0].toLocaleUpperCase(dil) + suankiDonem().para.slice(1), (oyuncu) => oyuncu.altin)}${satir(metin('dogruY'), dogru)}${satir(metin('yakinlik'), (oyuncu, sira) => yakinliklar[sira] + '%')}</table>
  <h3>${metin('gercekte')}</h3><p>${suankiDonem().tarihte}</p><div class="sat"><button class="ana" data-menu>${metin('yeniOyun')}</button><button data-kapat>${metin('kapat')}</button></div>`,
     );
   }
 
   // --- Kurulum ve olaylar
-  function bilgiKutusu(h) {
-    const e = oge('bilgi');
-    e.hidden = !h;
-    if (!h) return;
-    const bos = h == 'bos';
-    e.innerHTML = `<b>${bos ? metin('bosYer') : h.ad()}</b><p>${bos ? metin((oyun?.donem || donem) == 'bugun' ? 'bosMB' : 'bosM') : h.m()}</p>`;
-    e.style.animation = 'none';
-    e.offsetWidth;
-    e.style.animation = '';
+  function bilgiKutusu(yer) {
+    const kutu = oge('bilgi');
+    kutu.hidden = !yer;
+    if (!yer) return;
+    const bos = yer == 'bos';
+    kutu.innerHTML = `<b>${bos ? metin('bosYer') : yer.ad()}</b><p>${bos ? metin((oyun?.donem || donem) == 'bugun' ? 'bosMB' : 'bosM') : yer.m()}</p>`;
+    kutu.style.animation = 'none';
+    kutu.offsetWidth;
+    kutu.style.animation = '';
   }
-  const kureVar = Kure.kur(oge('harita'), (c, h) => {
+  const kureVar = Kure.kur(oge('harita'), (ulke, h) => {
     if (menuAcik) return;
     bilgiKutusu(h);
-    if (c) ulkeSec(c);
+    if (ulke) ulkeSec(ulke);
   });
   oge('yok').hidden = kureVar;
   const donemCiz = () =>
     (oge('donemler').innerHTML = ['13', '16', '18', '20', 'bugun']
       .map(
-        (d) =>
-          `<button role="radio" data-d="${d}" aria-checked="${d == donem}" tabindex="${d == donem ? 0 : -1}">${DONEM_RESIMLERI[d]}<b>${donemMetni(d).ad}</b><i>${donemMetni(d).yil}</i><small>${donemMetni(d).alt}</small></button>`,
+        (donemKodu) =>
+          `<button role="radio" data-d="${donemKodu}" aria-checked="${donemKodu == donem}" tabindex="${donemKodu == donem ? 0 : -1}">${DONEM_RESIMLERI[donemKodu]}<b>${donemMetni(donemKodu).ad}</b><i>${donemMetni(donemKodu).yil}</i><small>${donemMetni(donemKodu).alt}</small></button>`,
       )
       .join(''));
-  function kisiSec(n) {
-    oyuncuSayisi = n;
-    document.querySelectorAll('[data-kisi]').forEach((b) => {
-      const s = b.dataset.kisi == n;
-      b.setAttribute('aria-checked', s);
-      b.tabIndex = s ? 0 : -1;
+  function kisiSec(adet) {
+    oyuncuSayisi = adet;
+    document.querySelectorAll('[data-kisi]').forEach((dugme) => {
+      const secili = dugme.dataset.kisi == adet;
+      dugme.setAttribute('aria-checked', secili);
+      dugme.tabIndex = secili ? 0 : -1;
     });
   }
-  function dilSec(d) {
-    dil = d;
-    kayitYaz('historycraft-dil', d);
-    document.documentElement.lang = d;
-    document.querySelectorAll('[data-m]').forEach((e) => (e.textContent = metin(e.dataset.m)));
-    document.querySelectorAll('[data-ma]').forEach((e) => e.setAttribute('aria-label', metin(e.dataset.ma)));
+  function dilSec(yeniDil) {
+    dil = yeniDil;
+    kayitYaz('historycraft-dil', yeniDil);
+    document.documentElement.lang = yeniDil;
+    document.querySelectorAll('[data-m]').forEach((eleman) => (eleman.textContent = metin(eleman.dataset.m)));
+    document
+      .querySelectorAll('[data-ma]')
+      .forEach((eleman) => eleman.setAttribute('aria-label', metin(eleman.dataset.ma)));
     oge('donemler').setAttribute('aria-label', metin('donem'));
     oge('kisiler').setAttribute('aria-label', metin('kacKisi'));
-    document.querySelectorAll('[data-dil]').forEach((b) => {
-      b.setAttribute('aria-checked', b.dataset.dil == d);
-      b.tabIndex = b.dataset.dil == d ? 0 : -1;
+    document.querySelectorAll('[data-dil]').forEach((dugme) => {
+      dugme.setAttribute('aria-checked', dugme.dataset.dil == yeniDil);
+      dugme.tabIndex = dugme.dataset.dil == yeniDil ? 0 : -1;
     });
     ulkeleriSirala();
     donemCiz();
@@ -1180,13 +1264,13 @@
   document.addEventListener('keydown', (e) => {
     const r = e.target.closest?.('[role=radio]');
     if (r && /^Arrow/.test(e.key)) {
-      const l = [...r.parentNode.children],
-        y = l[(l.indexOf(r) + (/Down|Right/.test(e.key) ? 1 : l.length - 1)) % l.length],
-        k = y.dataset.d
-          ? `[data-d="${y.dataset.d}"]`
-          : y.dataset.kisi
-            ? `[data-kisi="${y.dataset.kisi}"]`
-            : `[data-dil="${y.dataset.dil}"]`;
+      const l = [...r.parentNode.children];
+      const y = l[(l.indexOf(r) + (/Down|Right/.test(e.key) ? 1 : l.length - 1)) % l.length];
+      const k = y.dataset.d
+        ? `[data-d="${y.dataset.d}"]`
+        : y.dataset.kisi
+          ? `[data-kisi="${y.dataset.kisi}"]`
+          : `[data-dil="${y.dataset.dil}"]`;
       e.preventDefault();
       y.click();
       document.querySelector(k)?.focus();
